@@ -8,11 +8,26 @@ export type AppPage =
 
 export type TrackType = 'KINDY' | 'KIDS' | 'TEENS' | 'IELTS';
 
-export type StudentStatus = 'Đang học' | 'Đã dừng' | 'Học thử';
+export type StudentStatus = 'Đang học' | 'Đã dừng' | 'Học thử' | 'Lưu trữ';
 
 export type AttendanceCode = 'P' | 'L' | 'E' | 'A' | 'M';
 
-export type TextbookStatus = 'Đã phát & thu phí' | 'Đã phát' | 'Chưa phát';
+export type TextbookStatus =
+  | 'Đã phát & thu phí'
+  | 'Đã phát (chưa thu)'
+  | 'Đã đóng (chưa phát)'
+  | 'Đã có sách'
+  | 'Chưa phát'
+  | 'Đã phát';
+
+export type RemarkTag =
+  | 'finished'
+  | 'redo'
+  | 'issue'
+  | 'incomplete'
+  | 'absent'
+  | 'test'
+  | 'uncategorized';
 
 export type CareRank = 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
 
@@ -43,7 +58,7 @@ export interface AdminAccount {
   password: string;
   displayName: string;
   initials: string;
-  role: 'Admin';
+  role: 'Admin' | 'Commenter' | 'BSA' | 'Guest';
   appearance: AdminAppearance;
 }
 
@@ -61,8 +76,10 @@ export interface ClassRecord {
   code: string;
   name: string;
   track: TrackType;
+  gradeId?: string;
   teacher: string;
   ta: string;
+  cm?: string;
   scheduleLabel: string;
   weekdays: number[]; // 0=CN, 1=T2, 2=T3, 3=T4, 4=T5, 5=T6, 6=T7
   timeRange: string;
@@ -72,6 +89,8 @@ export interface ClassRecord {
   status: 'Đang học' | 'Sắp khai giảng' | 'Tạm ngưng';
   startDate: string;
   expectedCount?: number;
+  levelHistory?: string[];
+  sessionChanges?: { date: string; action: string; reason: string }[];
 }
 
 export interface StudentTransferHistory {
@@ -99,9 +118,13 @@ export interface StudentRecord {
   ec: string;
   parentName: string;
   parentPhone: string;
+  phone2?: string;
   status: StudentStatus;
   statusNote?: string;
   stoppedAt?: string;
+  archivedAt?: string;
+  archivedReason?: string;
+  lastClassName?: string;
   enrolledAt: string;
   previousClass?: string;
   photoUrl?: string;
@@ -113,6 +136,7 @@ export interface StudentRecord {
   basePresent: number;
   baseTotal: number;
   duplicateFlag?: boolean;
+  scholarshipLessons?: number;
 }
 
 export interface AttendanceRecord {
@@ -128,6 +152,8 @@ export interface CareLogEntry {
   author: string;
   rank: CareRank;
   status: CareStatus;
+  remarkTag?: RemarkTag;
+  sessionLabel?: string;
   urgent?: boolean;
   content: string;
   evidenceUrl?: string;
@@ -151,6 +177,22 @@ export interface CurriculumItem {
   currentUnit: string;
   publisher: string;
   feeVnd: number;
+}
+
+export interface PersonnelRecord {
+  id: string;
+  name: string;
+  code: string;
+  position: string;
+  dob?: string;
+  gender?: string;
+}
+
+export interface AnnouncementItem {
+  id: string;
+  date: string;
+  text: string;
+  kind: string;
 }
 
 export interface AuditLogEntry {
@@ -184,6 +226,7 @@ export interface AppSettings {
 }
 
 export interface OceanStore {
+  dataVersion?: string;
   rev: number;
   storageKey: 'oceanEdu.v1';
   appVersion: string;
@@ -197,6 +240,10 @@ export interface OceanStore {
   careLogs: CareLogEntry[];
   holidays: HolidayRecord[];
   curriculums: CurriculumItem[];
+  bookGap?: Record<string, number>;
+  personnel?: PersonnelRecord[];
+  announcements?: AnnouncementItem[];
+  examsCount?: number;
   photoArchive: PhotoArchiveState;
   auditLogs: AuditLogEntry[];
   snapshots: RollbackSnapshot[];

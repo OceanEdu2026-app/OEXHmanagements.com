@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { useOcean } from '../context/OceanContext';
-import { StudentRecord, TrackType } from '../types/ocean';
+import { TextbookStatus, TrackType } from '../types/ocean';
 import {
   computeStudentAttendance,
   formatDateShort,
   getAttendanceCodeClasses,
+  getRemarkTagMeta,
+  getTextbookStatusClasses,
   getTrackBadgeClasses,
 } from '../utils/oceanMath';
 
@@ -30,10 +32,7 @@ export const Classes: React.FC = () => {
   const [trackFilter, setTrackFilter] = useState<'ALL' | TrackType>('ALL');
   const [activeTab, setActiveTab] = useState<ClassTab>('roster');
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all');
-  const [selectedIds, setSelectedIds] = useState<string[]>([
-    'stu-24-0015871',
-    'stu-25-0061228',
-  ]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Modals
   const [cloneModalOpen, setCloneModalOpen] = useState(false);
@@ -72,7 +71,10 @@ export const Classes: React.FC = () => {
   );
 
   const classStudents = useMemo(
-    () => store.students.filter((s) => s.classId === currentClass?.id),
+    () =>
+      store.students.filter(
+        (s) => s.classId === currentClass?.id && s.status !== 'Lưu trữ'
+      ),
     [store.students, currentClass?.id]
   );
 
@@ -189,15 +191,7 @@ export const Classes: React.FC = () => {
     { id: 'schedule', label: 'Lịch học' },
   ];
 
-  const getTextbookBadge = (status: StudentRecord['textbookStatus']) => {
-    if (status === 'Đã phát & thu phí') {
-      return 'bg-light-secondary-container text-light-on-secondary-container';
-    }
-    if (status === 'Đã phát') {
-      return 'bg-light-surface-container text-light-on-surface-variant';
-    }
-    return 'bg-warning-container text-on-warning-container';
-  };
+  const getTextbookBadge = (status: TextbookStatus) => getTextbookStatusClasses(status);
 
   if (!currentClass) return null;
 
@@ -666,20 +660,23 @@ export const Classes: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                 {classCareLogs.map((log) => {
                   const stu = store.students.find((s) => s.id === log.studentId);
+                  const tagMeta = getRemarkTagMeta(log.remarkTag);
                   return (
                     <article
                       key={log.id}
-                      className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant"
+                      className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5"
                     >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="font-title text-title-md">{stu?.fullName}</span>
-                        <span className="text-label-sm text-light-on-surface-variant">
-                          Rank {log.rank} · {log.status}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-title text-title-md">{stu?.fullName || 'Học viên'}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-label-sm ${tagMeta.badgeClass}`}>
+                          {tagMeta.label}
                         </span>
                       </div>
-                      <p className="text-body-sm text-light-on-surface-variant">{log.content}</p>
-                      <p className="text-body-sm text-light-on-surface-variant mt-2 font-mono">
-                        {log.date} · {log.author}
+                      <p className="text-body-sm text-light-on-surface-variant whitespace-pre-line">
+                        {log.content}
+                      </p>
+                      <p className="text-body-sm text-light-on-surface-variant mt-auto pt-1 font-mono text-[12px]">
+                        {log.sessionLabel || log.date} · {log.author}
                       </p>
                     </article>
                   );
@@ -693,16 +690,24 @@ export const Classes: React.FC = () => {
         {activeTab === 'curriculum' && (
           <div className="p-gutter-lg flex flex-col gap-gutter-md">
             <p className="text-body-md">
-              Giáo trình chính: <strong>{currentClass.textbook}</strong> · Tiến độ hiện tại:{' '}
+              Giáo trình chính: <strong>{currentClass.textbook}</strong> · Cấp độ:{' '}
               <strong>{currentClass.currentUnit}</strong>
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-              {(['Đã phát & thu phí', 'Đã phát', 'Chưa phát'] as const).map((status) => (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-gutter-sm">
+              {(
+                [
+                  'Đã phát & thu phí',
+                  'Đã phát (chưa thu)',
+                  'Đã đóng (chưa phát)',
+                  'Đã có sách',
+                  'Chưa phát',
+                ] as const
+              ).map((status) => (
                 <div
                   key={status}
                   className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant"
                 >
-                  <p className="text-label-md text-light-on-surface-variant">{status}</p>
+                  <p className="text-label-sm text-light-on-surface-variant">{status}</p>
                   <p className="font-display text-display-lg-mobile tabular-nums mt-1">
                     {classStudents.filter((s) => s.textbookStatus === status).length} HV
                   </p>

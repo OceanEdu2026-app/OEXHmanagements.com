@@ -7,7 +7,14 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { createSeedStore, SESSION_KEY, STORAGE_KEY } from '../data/seed';
+import {
+  createSeedStore,
+  DATA_VERSION,
+  DEFAULT_CLASS_ID,
+  DEFAULT_STUDENT_ID,
+  SESSION_KEY,
+  STORAGE_KEY,
+} from '../data/seed';
 import { SKIN_MAP } from '../data/skins';
 import {
   AdminAccount,
@@ -21,9 +28,11 @@ import {
   HolidayRecord,
   OceanStore,
   PreviewPayload,
+  RemarkTag,
   SessionUser,
   StudentRecord,
 } from '../types/ocean';
+import { tryParseNativeOceanExport } from '../utils/importNativeOcean';
 import {
   generatePecPassword,
   generatePecUsername,
@@ -35,8 +44,19 @@ function loadStoreFromStorage(): OceanStore {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createSeedStore();
     const parsed = JSON.parse(raw) as Partial<OceanStore>;
-    if (!parsed || !Array.isArray(parsed.classes) || !Array.isArray(parsed.students)) {
-      return createSeedStore();
+    if (
+      !parsed ||
+      !Array.isArray(parsed.classes) ||
+      !Array.isArray(parsed.students) ||
+      parsed.dataVersion !== DATA_VERSION
+    ) {
+      const fresh = createSeedStore();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      } catch {
+        // ignore quota errors
+      }
+      return fresh;
     }
     const fallback = createSeedStore();
     return {
@@ -151,6 +171,7 @@ interface OceanContextValue {
     classId: string;
     rank: CareRank;
     status: CareStatus;
+    remarkTag?: RemarkTag;
     urgent?: boolean;
     content: string;
     evidenceUrl?: string;
@@ -176,8 +197,8 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [session, setSession] = useState<SessionUser | null>(() => loadSessionFromStorage());
   const [activePage, setActivePage] = useState<AppPage>('dashboard');
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
-  const [selectedClassId, setSelectedClassId] = useState<string>('cls-teens7-1a');
-  const [selectedStudentId, setSelectedStudentId] = useState<string>('stu-24-0015871');
+  const [selectedClassId, setSelectedClassId] = useState<string>(DEFAULT_CLASS_ID);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(DEFAULT_STUDENT_ID);
   const [syncState, setSyncState] = useState<'synced' | 'saving'>('synced');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
@@ -670,7 +691,7 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     (classId: string, dateIso: string) => {
       const key = `${classId}__${dateIso}`;
       const clsStudents = store.students.filter(
-        (s) => s.classId === classId && s.status !== 'Đã dừng'
+        (s) => s.classId === classId && s.status !== 'Đã dừng' && s.status !== 'Lưu trữ'
       );
       commitStore(
         (prev) => {
@@ -727,6 +748,7 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       classId: string;
       rank: CareRank;
       status: CareStatus;
+      remarkTag?: RemarkTag;
       urgent?: boolean;
       content: string;
       evidenceUrl?: string;
@@ -739,6 +761,7 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         author: session?.displayName || 'Admin Quang Đức',
         rank: entry.rank,
         status: entry.status,
+        remarkTag: entry.remarkTag,
         urgent: entry.urgent,
         content: entry.content,
         evidenceUrl: entry.evidenceUrl,
@@ -928,7 +951,7 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const replaceStoreFromJson = useCallback(
     (rawJson: string, label = 'Nhập Snapshot JSON') => {
       try {
-        const parsed = JSON.parse(rawJson) as Partial<OceanStore>;
+        const parsed = JSON.parse(rawJson) as Record<string, unknown>;
         if (!parsed || typeof parsed !== 'object') {
           return { ok: false, error: 'Dữ liệu JSON không hợp lệ.' };
         }
@@ -942,19 +965,30 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               label: `Tự sao lưu trước #${prev.rev}`,
               payload: JSON.stringify(withoutSnaps),
             };
+            const nativeConverted = tryParseNativeOceanExport(parsed, prev);
+            if (nativeConverted) {
+              return {
+                ...nativeConverted,
+                dataVersion: DATA_VERSION,
+                storageKey: 'oceanEdu.v1',
+                snapshots: [autoBackup, ...snapshots.slice(0, 9)],
+              };
+            }
+            const asStore = parsed as Partial<OceanStore>;
             return {
               ...prev,
-              ...parsed,
+              ...asStore,
+              dataVersion: DATA_VERSION,
               storageKey: 'oceanEdu.v1',
-              settings: { ...prev.settings, ...(parsed.settings || {}) },
+              settings: { ...prev.settings, ...(asStore.settings || {}) },
               accounts:
-                parsed.accounts && parsed.accounts.length > 0
-                  ? parsed.accounts
+                asStore.accounts && asStore.accounts.length > 0
+                  ? asStore.accounts
                   : prev.accounts,
-              classes: Array.isArray(parsed.classes) ? parsed.classes : prev.classes,
-              students: Array.isArray(parsed.students) ? parsed.students : prev.students,
-              holidays: Array.isArray(parsed.holidays) ? parsed.holidays : prev.holidays,
-              careLogs: Array.isArray(parsed.careLogs) ? parsed.careLogs : prev.careLogs,
+              classes: Array.isArray(asStore.classes) ? asStore.classes : prev.classes,
+              students: Array.isArray(asStore.students) ? asStore.students : prev.students,
+              holidays: Array.isArray(asStore.holidays) ? asStore.holidays : prev.holidays,
+              careLogs: Array.isArray(asStore.careLogs) ? asStore.careLogs : prev.careLogs,
               snapshots: [autoBackup, ...snapshots.slice(0, 9)],
             };
           },
@@ -978,7 +1012,7 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       let updated = 0;
       commitStore(
         (prev) => {
-          const fallbackClassId = prev.classes[0]?.id || 'cls-teens7-1a';
+          const fallbackClassId = prev.classes[0]?.id || DEFAULT_CLASS_ID;
           const nextStudents = mode === 'replace' ? [] : [...prev.students];
 
           for (const row of rows) {
@@ -1046,12 +1080,16 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetToSeed = useCallback(() => {
     const seed = createSeedStore();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+    } catch {
+      // ignore quota error
+    }
     setStore(seed);
-    setSelectedClassId('cls-teens7-1a');
-    setSelectedStudentId('stu-24-0015871');
+    setSelectedClassId(DEFAULT_CLASS_ID);
+    setSelectedStudentId(DEFAULT_STUDENT_ID);
     applySkinToDom('default');
-    showToast('Đã khôi phục dữ liệu mẫu oceanEdu.v1 ban đầu.');
+    showToast('Đã khôi phục toàn bộ dữ liệu thực oceanEdu.v1.');
   }, [showToast]);
 
   const value = useMemo<OceanContextValue>(

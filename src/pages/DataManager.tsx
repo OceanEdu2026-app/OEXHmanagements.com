@@ -9,7 +9,7 @@ import {
   downloadTextFile,
 } from '../utils/oceanMath';
 
-type EditorTab = 'summary' | 'classes' | 'students' | 'pec' | 'holidays' | 'accounts';
+type EditorTab = 'summary' | 'classes' | 'students' | 'remarks' | 'pec' | 'holidays' | 'accounts';
 
 export const DataManager: React.FC = () => {
   const {
@@ -31,7 +31,10 @@ export const DataManager: React.FC = () => {
         storageKey: 'oceanEdu.v1',
         rev: store.rev,
         classesCount: store.classes.length,
-        activeStudents: store.students.filter((s) => s.status !== 'Đã dừng').length,
+        activeStudents: store.students.filter((s) => s.status !== 'Đã dừng' && s.status !== 'Lưu trữ').length,
+        archivedStudents: store.students.filter((s) => s.status === 'Lưu trữ').length,
+        remarksCount: store.careLogs.length,
+        personnelCount: store.personnel?.length || 0,
         holidays: store.holidays.map((h) => ({
           date: h.date,
           name: h.name,
@@ -87,7 +90,12 @@ export const DataManager: React.FC = () => {
             storageKey: 'oceanEdu.v1',
             rev: store.rev,
             classesCount: store.classes.length,
-            activeStudents: store.students.filter((s) => s.status !== 'Đã dừng').length,
+            activeStudents: store.students.filter(
+              (s) => s.status !== 'Đã dừng' && s.status !== 'Lưu trữ'
+            ).length,
+            archivedStudents: store.students.filter((s) => s.status === 'Lưu trữ').length,
+            remarksCount: store.careLogs.length,
+            personnelCount: store.personnel?.length || 0,
             holidays: store.holidays.map((h) => ({
               date: h.date,
               name: h.name,
@@ -102,10 +110,14 @@ export const DataManager: React.FC = () => {
       setJsonDraft(JSON.stringify(store.classes, null, 2));
     } else if (tab === 'students') {
       setJsonDraft(JSON.stringify(store.students, null, 2));
+    } else if (tab === 'remarks') {
+      setJsonDraft(JSON.stringify(store.careLogs, null, 2));
     } else if (tab === 'pec') {
       setJsonDraft(
         JSON.stringify(
-          store.students.map((s) => ({ code: s.code, fullName: s.fullName, pec: s.pec })),
+          store.students
+            .filter((s) => s.pec !== null)
+            .map((s) => ({ code: s.code, fullName: s.fullName, pec: s.pec })),
           null,
           2
         )
@@ -288,6 +300,7 @@ export const DataManager: React.FC = () => {
           const patch: Record<string, unknown> = {};
           if (editorTab === 'classes' && Array.isArray(parsed)) patch.classes = parsed;
           if (editorTab === 'students' && Array.isArray(parsed)) patch.students = parsed;
+          if (editorTab === 'remarks' && Array.isArray(parsed)) patch.careLogs = parsed;
           if (editorTab === 'holidays' && Array.isArray(parsed)) patch.holidays = parsed;
           if (editorTab === 'accounts' && Array.isArray(parsed)) patch.accounts = parsed;
           replaceStoreFromJson(JSON.stringify(patch), `Sửa trực tiếp JSON (${editorTab})`);
@@ -338,7 +351,7 @@ export const DataManager: React.FC = () => {
                   Xuất / Nhập JSON Snapshot
                 </h2>
                 <p className="text-body-sm text-light-on-surface-variant">
-                  Chuyển toàn bộ dữ liệu sang line/máy khác giữ nguyên 100% liên kết lớp–học viên–điểm danh–PEC–nghỉ lễ.
+                  Hỗ trợ cả Snapshot hệ thống và file gốc <code className="font-mono text-[12px]">ocean-edu-data.json</code>, <code className="font-mono text-[12px]">ocean-edu-classes.json</code>, <code className="font-mono text-[12px]">ocean-edu-remarks.json</code>.
                 </p>
               </div>
               <span className="px-2 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm shrink-0">
@@ -346,7 +359,7 @@ export const DataManager: React.FC = () => {
               </span>
             </div>
             <div className="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface-variant break-all">
-              Metadata: appVersion={store.appVersion} · classes={store.classes.length} · students={store.students.length} · rev={store.rev} · checksum={checksum}
+              Metadata: v{store.appVersion} · classes={store.classes.length} · students={store.students.filter((s) => s.status !== 'Lưu trữ').length} (+{store.students.filter((s) => s.status === 'Lưu trữ').length} archive) · remarks={store.careLogs.length} · rev={store.rev} · {checksum}
             </div>
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <button
@@ -533,6 +546,7 @@ export const DataManager: React.FC = () => {
                   { id: 'summary', label: 'Tóm tắt' },
                   { id: 'classes', label: `Classes (${store.classes.length})` },
                   { id: 'students', label: `Students (${store.students.length})` },
+                  { id: 'remarks', label: `Remarks (${store.careLogs.length})` },
                   { id: 'pec', label: `PEC (${health.pecTotal})` },
                   { id: 'holidays', label: `Holidays (${store.holidays.length})` },
                   { id: 'accounts', label: `Accounts (${store.accounts.length})` },

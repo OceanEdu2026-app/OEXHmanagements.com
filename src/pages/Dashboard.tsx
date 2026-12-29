@@ -7,6 +7,7 @@ import {
   computeHealthAudit,
   computeStudentAttendance,
   downloadTextFile,
+  getRemarkTagMeta,
 } from '../utils/oceanMath';
 
 export const Dashboard: React.FC = () => {
@@ -18,7 +19,9 @@ export const Dashboard: React.FC = () => {
     const teensCount = store.classes.filter((c) => c.track === 'TEENS').length;
     const ieltsCount = store.classes.filter((c) => c.track === 'IELTS').length;
 
-    const activeStudents = store.students.filter((s) => s.status !== 'Đã dừng');
+    const enrolledStudents = store.students.filter((s) => s.status !== 'Lưu trữ');
+    const activeStudents = enrolledStudents.filter((s) => s.status !== 'Đã dừng');
+    const archivedCount = store.students.length - enrolledStudents.length;
     const absentAlerts = activeStudents.filter(
       (s) => computeStudentAttendance(store, s).alertAbsent
     );
@@ -40,10 +43,12 @@ export const Dashboard: React.FC = () => {
       teensCount,
       ieltsCount,
       activeCount: activeStudents.length,
+      archivedCount,
       absentAlertCount: absentAlerts.length,
       avgAttendance,
       excludedHolidays,
       pecPct,
+      pecValid: health.pecValid,
       missingPecCount: health.missingPecCount,
     };
   }, [store]);
@@ -57,9 +62,12 @@ export const Dashboard: React.FC = () => {
     [store.classes]
   );
 
-  // Follow-up list derived from real store state
+  // Follow-up list derived from real store state (prioritize urgent/issue logs)
   const openCareLogs = useMemo(
-    () => store.careLogs.filter((l) => l.status !== 'Hoàn tất'),
+    () =>
+      store.careLogs
+        .filter((l) => l.status !== 'Hoàn tất')
+        .sort((a, b) => Number(Boolean(b.urgent)) - Number(Boolean(a.urgent))),
     [store.careLogs]
   );
   const stoppedStudents = useMemo(
@@ -67,7 +75,10 @@ export const Dashboard: React.FC = () => {
     [store.students]
   );
   const missingPecStudents = useMemo(
-    () => store.students.filter((s) => s.status !== 'Đã dừng' && !s.pec),
+    () =>
+      store.students.filter(
+        (s) => s.status !== 'Đã dừng' && s.status !== 'Lưu trữ' && !s.pec
+      ),
     [store.students]
   );
 
@@ -139,8 +150,8 @@ export const Dashboard: React.FC = () => {
           <p className="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface tabular-nums">
             {metrics.activeCount}
           </p>
-          <p className="text-body-sm text-light-error dark:text-dark-error font-medium text-balance">
-            {metrics.absentAlertCount} học viên cảnh báo chuyên cần
+          <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {metrics.absentAlertCount} cảnh báo · {metrics.archivedCount} hồ sơ lưu trữ
           </p>
         </article>
 
@@ -167,10 +178,10 @@ export const Dashboard: React.FC = () => {
             <Icon name="key" className="text-[20px] text-warning dark:text-amber-400" />
           </div>
           <p className="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface tabular-nums">
-            {metrics.pecPct}%
+            {metrics.pecValid} / {metrics.activeCount}
           </p>
           <p className="text-body-sm text-warning dark:text-amber-400 font-medium text-balance">
-            {metrics.missingPecCount} học viên chưa cấp tài khoản PEC
+            {metrics.pecPct}% đã cấp · {metrics.missingPecCount} HV chưa cấp PEC
           </p>
         </article>
       </section>
@@ -205,7 +216,7 @@ export const Dashboard: React.FC = () => {
                 store.settings.todayIso
               );
               const studentCount = store.students.filter(
-                (s) => s.classId === cls.id && s.status !== 'Đã dừng'
+                (s) => s.classId === cls.id && s.status !== 'Đã dừng' && s.status !== 'Lưu trữ'
               ).length;
 
               return (
@@ -294,9 +305,10 @@ export const Dashboard: React.FC = () => {
           </header>
 
           <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant flex-1">
-            {openCareLogs.map((log) => {
+            {openCareLogs.slice(0, 6).map((log) => {
               const stu = store.students.find((s) => s.id === log.studentId);
               const cls = store.classes.find((c) => c.id === log.classId);
+              const tagMeta = getRemarkTagMeta(log.remarkTag);
               return (
                 <div
                   key={log.id}
@@ -307,25 +319,41 @@ export const Dashboard: React.FC = () => {
                     onClick={() => (stu ? openStudent360(stu.id) : navigate('attendance', 'care-log'))}
                     className="text-left min-w-0"
                   >
-                    <p className="text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">
+                    <p className="text-body-md font-medium text-light-on-surface dark:text-dark-on-surface truncate">
                       {stu?.fullName || 'Học viên'} ({cls?.name || ''})
                     </p>
-                    <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">
+                    <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2 whitespace-pre-line">
                       {log.content}
                     </p>
                   </button>
                   <span
                     className={`px-2 py-0.5 rounded text-label-sm shrink-0 whitespace-nowrap ${
-                      log.urgent
+                      log.remarkTag
+                        ? tagMeta.badgeClass
+                        : log.urgent
                         ? 'bg-light-error-container text-light-on-error-container'
                         : 'bg-warning-container text-on-warning-container'
                     }`}
                   >
-                    {log.urgent ? 'Urgent' : log.status}
+                    {log.remarkTag ? tagMeta.label : log.urgent ? 'Urgent' : log.status}
                   </span>
                 </div>
               );
             })}
+            {openCareLogs.length > 6 && (
+              <div className="px-gutter-lg py-2 bg-light-surface-container-low/50 dark:bg-dark-surface-container-low flex items-center justify-between text-body-sm">
+                <span className="text-light-on-surface-variant">
+                  Còn {openCareLogs.length - 6} nhận xét đang theo dõi khác
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate('attendance', 'care-log')}
+                  className="text-label-sm text-light-primary dark:text-dark-primary hover:underline"
+                >
+                  Xem toàn bộ →
+                </button>
+              </div>
+            )}
 
             {stoppedStudents.slice(0, 2).map((stu) => {
               const cls = store.classes.find((c) => c.id === stu.classId);

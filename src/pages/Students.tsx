@@ -6,6 +6,7 @@ import { StudentStatus, TextbookStatus } from '../types/ocean';
 import {
   computeHealthAudit,
   computeStudentAttendance,
+  getRemarkTagMeta,
   removeVietnameseTones,
 } from '../utils/oceanMath';
 
@@ -28,11 +29,13 @@ export const Students: React.FC = () => {
 
   const [query, setQuery] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | StudentStatus>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ENROLLED' | 'ALL' | StudentStatus>('ENROLLED');
   const [onlyAbsentAlert, setOnlyAbsentAlert] = useState(false);
   const [onlyMissingPec, setOnlyMissingPec] = useState(false);
   const [onlyDuplicate, setOnlyDuplicate] = useState(false);
   const [profileTab, setProfileTab] = useState<ProfileTab>('overview');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
 
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState('');
@@ -51,10 +54,14 @@ export const Students: React.FC = () => {
   const health = useMemo(() => computeHealthAudit(store), [store]);
 
   const counts = useMemo(() => {
-    const absentCount = store.students.filter(
+    const enrolled = store.students.filter((s) => s.status !== 'Lưu trữ');
+    const archived = store.students.length - enrolled.length;
+    const absentCount = enrolled.filter(
       (s) => s.status !== 'Đã dừng' && computeStudentAttendance(store, s).alertAbsent
     ).length;
     return {
+      enrolled: enrolled.length,
+      archived,
       absentCount,
       missingPec: health.missingPecCount,
       duplicate: Object.keys(health.duplicateCodeGroups).length,
@@ -65,13 +72,16 @@ export const Students: React.FC = () => {
     const q = removeVietnameseTones(query.trim());
     return store.students.filter((s) => {
       if (classFilter !== 'ALL' && s.classId !== classFilter) return false;
-      if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
-      if (onlyAbsentAlert && !computeStudentAttendance(store, s).alertAbsent) return false;
-      if (onlyMissingPec && s.pec !== null) return false;
+      if (statusFilter === 'ENROLLED' && s.status === 'Lưu trữ') return false;
+      if (statusFilter !== 'ALL' && statusFilter !== 'ENROLLED' && s.status !== statusFilter)
+        return false;
+      if (onlyAbsentAlert && (s.status === 'Lưu trữ' || !computeStudentAttendance(store, s).alertAbsent))
+        return false;
+      if (onlyMissingPec && (s.status === 'Lưu trữ' || s.pec !== null)) return false;
       if (onlyDuplicate && !health.duplicateCodeGroups[s.code]) return false;
       if (q) {
         const hay = removeVietnameseTones(
-          `${s.fullName} ${s.englishName} ${s.code} ${s.parentPhone} ${s.parentName}`
+          `${s.fullName} ${s.englishName} ${s.code} ${s.parentPhone} ${s.parentName} ${s.ec}`
         );
         if (!hay.includes(q)) return false;
       }
@@ -87,6 +97,13 @@ export const Students: React.FC = () => {
     onlyDuplicate,
     health,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedStudents = useMemo(
+    () => filteredStudents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredStudents, safePage]
+  );
 
   const activeStudent =
     store.students.find((s) => s.id === selectedStudentId) ||
@@ -214,14 +231,20 @@ export const Students: React.FC = () => {
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm theo tên, mã HV, SĐT phụ huynh..."
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Tìm theo tên, mã HV, SĐT, EC..."
                 className="w-64 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm"
               />
               <select
                 aria-label="Lọc theo lớp"
                 value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
+                onChange={(e) => {
+                  setClassFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm"
               >
                 <option value="ALL">Tất cả lớp ({store.classes.length})</option>
@@ -234,13 +257,18 @@ export const Students: React.FC = () => {
               <select
                 aria-label="Lọc theo trạng thái"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as 'ALL' | StudentStatus)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'ENROLLED' | 'ALL' | StudentStatus);
+                  setPage(1);
+                }}
                 className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm"
               >
-                <option value="ALL">Trạng thái: Tất cả</option>
+                <option value="ENROLLED">Đang ghi danh ({counts.enrolled})</option>
                 <option value="Đang học">Đang học</option>
                 <option value="Đã dừng">Đã dừng</option>
                 <option value="Học thử">Học thử</option>
+                <option value="Lưu trữ">Kho lưu trữ ({counts.archived})</option>
+                <option value="ALL">Tất cả ({store.students.length})</option>
               </select>
             </div>
             <div className="flex flex-wrap items-center gap-gutter-xs">
@@ -304,7 +332,7 @@ export const Students: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                  {filteredStudents.length === 0 ? (
+                  {pagedStudents.length === 0 ? (
                     <tr>
                       <td
                         colSpan={5}
@@ -314,7 +342,7 @@ export const Students: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredStudents.map((stu) => {
+                    pagedStudents.map((stu) => {
                       const cls = store.classes.find((c) => c.id === stu.classId);
                       const stats = computeStudentAttendance(store, stu);
                       const selected = activeStudent?.id === stu.id;
@@ -419,6 +447,35 @@ export const Students: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            {filteredStudents.length > PAGE_SIZE && (
+              <div className="px-gutter-md py-2.5 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between gap-2 text-body-sm">
+                <span className="text-light-on-surface-variant tabular-nums">
+                  Hiển thị {(safePage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(safePage * PAGE_SIZE, filteredStudents.length)} / {filteredStudents.length} học viên
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant disabled:opacity-40 text-label-sm hover:bg-light-surface-container"
+                  >
+                    Trước
+                  </button>
+                  <span className="font-mono text-mono-sm px-2 tabular-nums">
+                    {safePage}/{totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant disabled:opacity-40 text-label-sm hover:bg-light-surface-container"
+                  >
+                    Sau
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -604,10 +661,10 @@ export const Students: React.FC = () => {
                   <div className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-2">
                     <div>
                       <p className="text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">
-                        {activeClass?.name || '—'}
+                        {activeClass?.name || activeStudent.lastClassName || '—'}
                       </p>
                       <p className="text-body-sm text-light-on-surface-variant">
-                        Từ {activeStudent.enrolledAt}
+                        Từ {activeStudent.enrolledAt || '—'}
                         {activeStudent.previousClass
                           ? ` · Trước đó: ${activeStudent.previousClass}`
                           : ''}
@@ -625,6 +682,15 @@ export const Students: React.FC = () => {
                       Chuyển lớp
                     </button>
                   </div>
+                  {activeStudent.transferHistory.length > 0 && (
+                    <div className="space-y-1 pt-1">
+                      {activeStudent.transferHistory.slice(0, 3).map((tr, idx) => (
+                        <p key={idx} className="text-[12px] text-light-on-surface-variant font-mono">
+                          {tr.date}: {tr.fromClass} → {tr.toClass}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Quick Summary */}
@@ -671,6 +737,7 @@ export const Students: React.FC = () => {
                     <option value="Đang học">Đang học</option>
                     <option value="Học thử">Học thử</option>
                     <option value="Đã dừng">Đã dừng</option>
+                    <option value="Lưu trữ">Lưu trữ</option>
                   </select>
                 </div>
               </>
@@ -704,23 +771,28 @@ export const Students: React.FC = () => {
                     Chưa có ghi nhận tương tác nào cho học viên này.
                   </p>
                 ) : (
-                  activeCareLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant"
-                    >
-                      <div className="flex items-center justify-between text-label-sm mb-1">
-                        <span>Rank {log.rank}</span>
-                        <span className="text-light-on-surface-variant">{log.status}</span>
+                  activeCareLogs.map((log) => {
+                    const tagMeta = getRemarkTagMeta(log.remarkTag);
+                    return (
+                      <div
+                        key={log.id}
+                        className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-label-sm mb-1">
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] ${tagMeta.badgeClass}`}>
+                            {tagMeta.label}
+                          </span>
+                          <span className="text-light-on-surface-variant">{log.status}</span>
+                        </div>
+                        <p className="text-body-sm text-light-on-surface dark:text-dark-on-surface whitespace-pre-line">
+                          {log.content}
+                        </p>
+                        <p className="text-[11px] font-mono text-light-on-surface-variant mt-1">
+                          {log.sessionLabel || log.date} · {log.author}
+                        </p>
                       </div>
-                      <p className="text-body-sm text-light-on-surface dark:text-dark-on-surface">
-                        {log.content}
-                      </p>
-                      <p className="text-[11px] font-mono text-light-on-surface-variant mt-1">
-                        {log.date} · {log.author}
-                      </p>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
                 <button
                   type="button"
@@ -752,7 +824,9 @@ export const Students: React.FC = () => {
                     className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 text-body-sm"
                   >
                     <option value="Đã phát & thu phí">Đã phát &amp; thu phí</option>
-                    <option value="Đã phát">Đã phát</option>
+                    <option value="Đã phát (chưa thu)">Đã phát (chưa thu)</option>
+                    <option value="Đã đóng (chưa phát)">Đã đóng (chưa phát)</option>
+                    <option value="Đã có sách">Đã có sách</option>
                     <option value="Chưa phát">Chưa phát</option>
                   </select>
                 </label>

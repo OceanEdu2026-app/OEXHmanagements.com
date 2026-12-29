@@ -78,9 +78,14 @@ export const GlobalModals: React.FC = () => {
   // Real alerts for #noticebox
   const health = computeHealthAudit(store);
   const absentAlerts = store.students.filter(
-    (s) => s.status !== 'Đã dừng' && computeStudentAttendance(store, s).alertAbsent
+    (s) =>
+      s.status !== 'Đã dừng' &&
+      s.status !== 'Lưu trữ' &&
+      computeStudentAttendance(store, s).alertAbsent
   );
-  const openCareLogs = store.careLogs.filter((l) => l.status !== 'Hoàn tất');
+  const openCareLogs = store.careLogs
+    .filter((l) => l.status !== 'Hoàn tất')
+    .sort((a, b) => Number(Boolean(b.urgent)) - Number(Boolean(a.urgent)));
 
   return (
     <>
@@ -478,7 +483,7 @@ export const GlobalModals: React.FC = () => {
                 );
               })}
 
-              {openCareLogs.map((log) => {
+              {openCareLogs.slice(0, 8).map((log) => {
                 const stu = store.students.find((s) => s.id === log.studentId);
                 return (
                   <button
@@ -491,7 +496,7 @@ export const GlobalModals: React.FC = () => {
                       <p className="text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">
                         Follow-up: {stu?.fullName || 'Học viên'}
                       </p>
-                      <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">
+                      <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2 whitespace-pre-line">
                         {log.content}
                       </p>
                     </div>
@@ -501,6 +506,20 @@ export const GlobalModals: React.FC = () => {
                   </button>
                 );
               })}
+
+              {(store.announcements || []).slice(0, 4).map((ann) => (
+                <div
+                  key={ann.id}
+                  className="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"
+                >
+                  <p className="text-body-sm text-light-on-surface dark:text-dark-on-surface whitespace-pre-line">
+                    {ann.text}
+                  </p>
+                  <p className="text-[11px] font-mono text-light-on-surface-variant mt-0.5">
+                    {ann.date} · Thông báo hệ thống
+                  </p>
+                </div>
+              ))}
 
               {health.missingPecCount > 0 && (
                 <button

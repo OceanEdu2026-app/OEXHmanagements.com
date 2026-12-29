@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { useOcean } from '../context/OceanContext';
-import { AttendanceCode, CareRank, CareStatus } from '../types/ocean';
+import { AttendanceCode, CareRank, CareStatus, RemarkTag } from '../types/ocean';
 import {
   computeStudentAttendance,
   formatDateShort,
   getAttendanceCodeClasses,
+  getRemarkTagMeta,
   isHolidayDate,
+  removeVietnameseTones,
 } from '../utils/oceanMath';
 
 const STATUS_OPTIONS: Array<{ value: AttendanceCode; label: string }> = [
@@ -34,9 +36,9 @@ export const Attendance: React.FC = () => {
     openStudent360,
   } = useOcean();
 
-  // Default to XH_KIDS7_2B when navigating directly via Attendance Design screen
+  // Default to XH_KIDS7_2B when navigating directly via Attendance screen
   const [classId, setClassId] = useState<string>(() =>
-    store.classes.some((c) => c.id === 'cls-kids7-2b') ? 'cls-kids7-2b' : selectedClassId
+    store.classes.some((c) => c.id === '9o7psxmv9ksp1a') ? '9o7psxmv9ksp1a' : selectedClassId
   );
 
   const [newDateModal, setNewDateModal] = useState(false);
@@ -46,10 +48,17 @@ export const Attendance: React.FC = () => {
   const [careStudentId, setCareStudentId] = useState('');
   const [careRank, setCareRank] = useState<CareRank>('B');
   const [careStatus, setCareStatus] = useState<CareStatus>('Chưa xử lý');
+  const [careTag, setCareTag] = useState<RemarkTag>('issue');
   const [careUrgent, setCareUrgent] = useState(false);
   const [careContent, setCareContent] = useState('');
   const [careEvidence, setCareEvidence] = useState<string | undefined>(undefined);
   const evidenceInputRef = useRef<HTMLInputElement>(null);
+
+  // Filters for 120+ real remarks
+  const [remarkSearch, setRemarkSearch] = useState('');
+  const [remarkTagFilter, setRemarkTagFilter] = useState<'ALL' | RemarkTag>('ALL');
+  const [remarkScopeClass, setRemarkScopeClass] = useState<'all' | 'current'>('all');
+  const [remarkLimit, setRemarkLimit] = useState(20);
 
   const careSectionRef = useRef<HTMLElement>(null);
 
@@ -64,10 +73,36 @@ export const Attendance: React.FC = () => {
   const classStudents = useMemo(
     () =>
       store.students.filter(
-        (s) => s.classId === activeClass?.id && s.status !== 'Đã dừng'
+        (s) => s.classId === activeClass?.id && s.status !== 'Đã dừng' && s.status !== 'Lưu trữ'
       ),
     [store.students, activeClass?.id]
   );
+
+  const filteredCareLogs = useMemo(() => {
+    const q = removeVietnameseTones(remarkSearch.trim());
+    return store.careLogs.filter((log) => {
+      if (remarkScopeClass === 'current' && log.classId !== activeClass?.id) return false;
+      if (remarkTagFilter !== 'ALL' && (log.remarkTag || 'uncategorized') !== remarkTagFilter)
+        return false;
+      if (q) {
+        const stu = store.students.find((s) => s.id === log.studentId);
+        const cls = store.classes.find((c) => c.id === log.classId);
+        const hay = removeVietnameseTones(
+          `${stu?.fullName || ''} ${stu?.code || ''} ${cls?.name || ''} ${log.content} ${log.author}`
+        );
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [
+    store.careLogs,
+    store.students,
+    store.classes,
+    remarkScopeClass,
+    activeClass?.id,
+    remarkTagFilter,
+    remarkSearch,
+  ]);
 
   const sessionDates = useMemo(() => {
     const existing = store.sessionDates[activeClass?.id || ''] || [
@@ -98,6 +133,7 @@ export const Attendance: React.FC = () => {
       classId: activeClass.id,
       rank: careRank,
       status: careStatus,
+      remarkTag: careTag,
       urgent: careUrgent,
       content: careContent.trim(),
       evidenceUrl: careEvidence,
@@ -355,10 +391,10 @@ export const Attendance: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                Nhật ký Tương tác &amp; Chăm sóc Phụ huynh
+                Nhật ký Tương tác &amp; Nhận xét học viên ({filteredCareLogs.length}/{store.careLogs.length})
               </h2>
               <p className="text-body-sm text-light-on-surface-variant">
-                Ghi nhận mức tương tác (S/A/B/C/D/F), việc cần follow-up và đính kèm ảnh bài làm qua{' '}
+                Ghi nhận nhận xét theo buổi, phân loại nhãn thực tế và đính kèm ảnh bài làm qua{' '}
                 <code className="font-mono text-mono-sm">#previewbox</code>.
               </p>
             </div>
@@ -374,69 +410,159 @@ export const Attendance: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-            {store.careLogs.map((log) => {
-              const stu = store.students.find((s) => s.id === log.studentId);
-              const cls = store.classes.find((c) => c.id === log.classId);
-              const statusCls =
-                log.status === 'Hoàn tất'
-                  ? 'bg-success-container text-on-success-container'
-                  : log.status === 'Đang theo dõi'
-                  ? 'bg-warning-container text-on-warning-container'
-                  : 'bg-light-error-container text-light-on-error-container';
-
-              return (
-                <article
-                  key={log.id}
-                  className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
+          {/* Filter Toolbar for Real Remarks */}
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pb-2 border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="flex flex-wrap items-center gap-gutter-xs">
+              <input
+                type="search"
+                value={remarkSearch}
+                onChange={(e) => {
+                  setRemarkSearch(e.target.value);
+                  setRemarkLimit(20);
+                }}
+                placeholder="Tìm tên HV, lớp, nội dung nhận xét..."
+                className="w-60 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-1.5 text-body-sm"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setRemarkScopeClass((v) => (v === 'all' ? 'current' : 'all'));
+                  setRemarkLimit(20);
+                }}
+                className={`px-2.5 py-1.5 rounded text-label-sm border transition-colors ${
+                  remarkScopeClass === 'current'
+                    ? 'bg-light-primary text-light-on-primary border-light-primary'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant'
+                }`}
+              >
+                {remarkScopeClass === 'current' ? `Chỉ lớp ${activeClass?.name}` : 'Tất cả lớp'}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'ALL', label: 'Tất cả' },
+                  { id: 'issue', label: 'Vấn đề' },
+                  { id: 'redo', label: 'Làm lại' },
+                  { id: 'incomplete', label: 'Chưa xong' },
+                  { id: 'finished', label: 'Hoàn thành' },
+                  { id: 'test', label: 'Kiểm tra' },
+                  { id: 'absent', label: 'Nghỉ/Vắng' },
+                ] as const
+              ).map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => {
+                    setRemarkTagFilter(chip.id);
+                    setRemarkLimit(20);
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-label-sm whitespace-nowrap transition-colors ${
+                    remarkTagFilter === chip.id
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low'
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                      {stu?.fullName || 'Học viên'} · {cls?.name || ''}
-                    </span>
-                    <button
-                      type="button"
-                      title="Nhấn để đổi trạng thái"
-                      onClick={() => {
-                        const order: CareStatus[] = ['Chưa xử lý', 'Đang theo dõi', 'Hoàn tất'];
-                        const next = order[(order.indexOf(log.status) + 1) % order.length];
-                        updateCareLogStatus(log.id, next);
-                      }}
-                      className={`px-2 py-0.5 rounded-full text-label-sm shrink-0 whitespace-nowrap ${statusCls}`}
-                    >
-                      {log.status}
-                    </button>
-                  </div>
-                  <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {log.content}
-                  </p>
-                  <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
-                    <span className="text-light-on-surface-variant">
-                      {log.date} · Rank {log.rank} · {log.author}
-                    </span>
-                    {log.evidenceUrl ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openPreview({
-                            src: log.evidenceUrl!,
-                            caption: `Ảnh minh chứng — ${stu?.fullName || ''}`,
-                          })
-                        }
-                        className="text-light-primary dark:text-dark-primary font-medium hover:underline"
-                      >
-                        Xem ảnh minh chứng
-                      </button>
-                    ) : (
-                      <span className="text-on-success-container dark:text-emerald-400 font-medium">
-                        {log.status === 'Hoàn tất' ? 'Đã phản hồi PH' : 'Cần phản hồi'}
-                      </span>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                  {chip.label}
+                </button>
+              ))}
+            </div>
           </div>
+
+          {filteredCareLogs.length === 0 ? (
+            <p className="text-body-md text-light-on-surface-variant py-6 text-center">
+              Không tìm thấy nhận xét nào phù hợp bộ lọc.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                {filteredCareLogs.slice(0, remarkLimit).map((log) => {
+                  const stu = store.students.find((s) => s.id === log.studentId);
+                  const cls = store.classes.find((c) => c.id === log.classId);
+                  const tagMeta = getRemarkTagMeta(log.remarkTag);
+                  const statusCls =
+                    log.status === 'Hoàn tất'
+                      ? 'bg-success-container text-on-success-container'
+                      : log.status === 'Đang theo dõi'
+                      ? 'bg-warning-container text-on-warning-container'
+                      : 'bg-light-error-container text-light-on-error-container';
+
+                  return (
+                    <article
+                      key={log.id}
+                      className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => stu && openStudent360(stu.id)}
+                          className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate hover:text-light-primary text-left"
+                        >
+                          {stu?.fullName || 'Học viên'} · {cls?.name || stu?.lastClassName || ''}
+                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {log.remarkTag && (
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${tagMeta.badgeClass}`}>
+                              {tagMeta.label}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            title="Nhấn để đổi trạng thái"
+                            onClick={() => {
+                              const order: CareStatus[] = ['Chưa xử lý', 'Đang theo dõi', 'Hoàn tất'];
+                              const next = order[(order.indexOf(log.status) + 1) % order.length];
+                              updateCareLogStatus(log.id, next);
+                            }}
+                            className={`px-2 py-0.5 rounded-full text-label-sm whitespace-nowrap ${statusCls}`}
+                          >
+                            {log.status}
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-pre-line">
+                        {log.content}
+                      </p>
+                      <div className="flex items-center justify-between pt-2 mt-auto border-t border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
+                        <span className="text-light-on-surface-variant text-[12px]">
+                          {log.sessionLabel || log.date} · {log.author}
+                        </span>
+                        {log.evidenceUrl ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openPreview({
+                                src: log.evidenceUrl!,
+                                caption: `Ảnh minh chứng — ${stu?.fullName || ''}`,
+                              })
+                            }
+                            className="text-light-primary dark:text-dark-primary font-medium hover:underline shrink-0"
+                          >
+                            Xem ảnh minh chứng
+                          </button>
+                        ) : (
+                          <span className="text-on-success-container dark:text-emerald-400 font-medium text-[12px] shrink-0">
+                            {log.status === 'Hoàn tất' ? 'Đã phản hồi PH' : 'Cần theo dõi'}
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              {filteredCareLogs.length > remarkLimit && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setRemarkLimit((n) => n + 20)}
+                    className="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md hover:bg-light-surface-container-low"
+                  >
+                    Xem thêm ({filteredCareLogs.length - remarkLimit} nhận xét còn lại)
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </section>
       </div>
 
@@ -519,16 +645,30 @@ export const Attendance: React.FC = () => {
                 </select>
               </label>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <select
-                value={careStatus}
-                onChange={(e) => setCareStatus(e.target.value as CareStatus)}
-                className="rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-1.5 text-body-sm"
-              >
-                <option value="Chưa xử lý">Chưa xử lý</option>
-                <option value="Đang theo dõi">Đang theo dõi</option>
-                <option value="Hoàn tất">Hoàn tất</option>
-              </select>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <select
+                  value={careTag}
+                  onChange={(e) => setCareTag(e.target.value as RemarkTag)}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm"
+                >
+                  <option value="issue">Nhãn: Vấn đề / Lưu ý</option>
+                  <option value="redo">Nhãn: Cần làm lại</option>
+                  <option value="incomplete">Nhãn: Chưa hoàn thành</option>
+                  <option value="finished">Nhãn: Hoàn thành</option>
+                  <option value="test">Nhãn: Kiểm tra</option>
+                  <option value="absent">Nhãn: Nghỉ / Vắng</option>
+                </select>
+                <select
+                  value={careStatus}
+                  onChange={(e) => setCareStatus(e.target.value as CareStatus)}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm"
+                >
+                  <option value="Chưa xử lý">Chưa xử lý</option>
+                  <option value="Đang theo dõi">Đang theo dõi</option>
+                  <option value="Hoàn tất">Hoàn tất</option>
+                </select>
+              </div>
               <label className="inline-flex items-center gap-2 text-body-sm cursor-pointer">
                 <input
                   type="checkbox"
@@ -536,7 +676,7 @@ export const Attendance: React.FC = () => {
                   onChange={(e) => setCareUrgent(e.target.checked)}
                   className="rounded border-light-outline text-light-primary"
                 />
-                <span>Đánh dấu ưu tiên (Urgent)</span>
+                <span>Ưu tiên (Urgent)</span>
               </label>
             </div>
             <label className="flex flex-col gap-1">

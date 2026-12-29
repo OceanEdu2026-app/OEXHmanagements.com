@@ -6,6 +6,7 @@ import {
   generatePecPassword,
   generatePecUsername,
   isHolidayDate,
+  removeVietnameseTones,
 } from '../utils/oceanMath';
 
 type CalView = 'day' | 'week' | 'month';
@@ -18,6 +19,7 @@ const WEEK_DAYS = [
   { iso: '2026-12-31', label: 'Thứ Năm · 31/12', weekday: 4 },
   { iso: '2027-01-01', label: 'Thứ Sáu · 01/01', weekday: 5 },
   { iso: '2027-01-02', label: 'Thứ Bảy · 02/01', weekday: 6 },
+  { iso: '2027-01-03', label: 'Chủ Nhật · 03/01', weekday: 0 },
 ];
 
 export const ScheduleAndPEC: React.FC = () => {
@@ -41,6 +43,9 @@ export const ScheduleAndPEC: React.FC = () => {
   const [holSkip, setHolSkip] = useState(true);
 
   const [pecFilter, setPecFilter] = useState<PecFilter>('all');
+  const [pecSearch, setPecSearch] = useState('');
+  const [pecPage, setPecPage] = useState(1);
+  const PEC_PAGE_SIZE = 25;
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [pecModalStuId, setPecModalStuId] = useState<string | null>(null);
   const [pecUserInput, setPecUserInput] = useState('');
@@ -59,21 +64,49 @@ export const ScheduleAndPEC: React.FC = () => {
     }
   }, [activeAnchor, clearAnchor]);
 
-  const missingPecStudents = useMemo(
-    () => store.students.filter((s) => s.status !== 'Đã dừng' && !s.pec),
+  const enrolledStudents = useMemo(
+    () => store.students.filter((s) => s.status !== 'Lưu trữ'),
     [store.students]
+  );
+
+  const missingPecStudents = useMemo(
+    () => enrolledStudents.filter((s) => s.status !== 'Đã dừng' && !s.pec),
+    [enrolledStudents]
   );
 
   const activePecStudents = useMemo(
-    () => store.students.filter((s) => s.pec !== null),
-    [store.students]
+    () => enrolledStudents.filter((s) => s.pec !== null),
+    [enrolledStudents]
   );
 
   const visiblePecStudents = useMemo(() => {
-    if (pecFilter === 'missing') return missingPecStudents;
-    if (pecFilter === 'active') return activePecStudents;
-    return store.students;
-  }, [pecFilter, missingPecStudents, activePecStudents, store.students]);
+    const base =
+      pecFilter === 'missing'
+        ? missingPecStudents
+        : pecFilter === 'active'
+        ? activePecStudents
+        : [...enrolledStudents].sort((a, b) => Number(Boolean(b.pec)) - Number(Boolean(a.pec)));
+    const q = removeVietnameseTones(pecSearch.trim());
+    if (!q) return base;
+    return base.filter((s) => {
+      const cls = store.classes.find((c) => c.id === s.classId);
+      const hay = removeVietnameseTones(
+        `${s.fullName} ${s.code} ${cls?.name || ''} ${s.pec?.username || ''}`
+      );
+      return hay.includes(q);
+    });
+  }, [pecFilter, pecSearch, missingPecStudents, activePecStudents, enrolledStudents, store.classes]);
+
+  const pecTotalPages = Math.max(1, Math.ceil(visiblePecStudents.length / PEC_PAGE_SIZE));
+  const safePecPage = Math.min(pecPage, pecTotalPages);
+  const pagedPecStudents = useMemo(
+    () =>
+      visiblePecStudents.slice(
+        (safePecPage - 1) * PEC_PAGE_SIZE,
+        safePecPage * PEC_PAGE_SIZE
+      ),
+    [visiblePecStudents, safePecPage]
+  );
 
   const displayedDays = useMemo(() => {
     if (calView === 'day') return WEEK_DAYS.filter((d) => d.iso === '2026-12-29');
@@ -319,7 +352,7 @@ export const ScheduleAndPEC: React.FC = () => {
               const trackClassIds = new Set(
                 store.classes.filter((c) => c.track === cur.track).map((c) => c.id)
               );
-              const trackStudents = store.students.filter((s) =>
+              const trackStudents = enrolledStudents.filter((s) =>
                 trackClassIds.has(s.classId)
               );
               const issuedCount = trackStudents.filter(
@@ -337,16 +370,32 @@ export const ScheduleAndPEC: React.FC = () => {
                     {cur.title}
                   </p>
                   <p className="text-body-sm text-light-on-surface-variant">
-                    Tiến độ: {cur.currentUnit}/{cur.unitsTotal} Unit ·{' '}
-                    {cur.feeVnd.toLocaleString('vi-VN')}đ
+                    {cur.currentUnit} · {cur.feeVnd.toLocaleString('vi-VN')}đ
                   </p>
                   <p className="text-label-sm text-on-success-container dark:text-emerald-400 mt-1 tabular-nums">
-                    Đã phát: {issuedCount}/{trackStudents.length} HV
+                    Đã phát / có sách: {issuedCount}/{trackStudents.length} HV
                   </p>
                 </article>
               );
             })}
           </div>
+          {store.bookGap && Object.keys(store.bookGap).length > 0 && (
+            <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <p className="text-label-sm text-light-on-surface-variant mb-2">
+                Cảnh báo chênh lệch kho giáo trình (Book Gap):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(store.bookGap).map(([book, gap]) => (
+                  <span
+                    key={book}
+                    className="px-2.5 py-1 rounded bg-light-error-container/50 text-light-on-error-container dark:bg-dark-error-container/60 dark:text-dark-on-error-container font-mono text-[12px]"
+                  >
+                    {book}: {gap}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* PEC Accounts Manager (#pec) */}
@@ -365,9 +414,22 @@ export const ScheduleAndPEC: React.FC = () => {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-gutter-xs">
+              <input
+                type="search"
+                value={pecSearch}
+                onChange={(e) => {
+                  setPecSearch(e.target.value);
+                  setPecPage(1);
+                }}
+                placeholder="Tìm HV, lớp, username PEC..."
+                className="w-52 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-2.5 py-1 text-body-sm"
+              />
               <button
                 type="button"
-                onClick={() => setPecFilter(pecFilter === 'missing' ? 'all' : 'missing')}
+                onClick={() => {
+                  setPecFilter(pecFilter === 'missing' ? 'all' : 'missing');
+                  setPecPage(1);
+                }}
                 className={`px-2.5 py-1 rounded-full text-label-sm whitespace-nowrap ${
                   pecFilter === 'missing'
                     ? 'bg-warning text-on-warning'
@@ -378,7 +440,10 @@ export const ScheduleAndPEC: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setPecFilter(pecFilter === 'active' ? 'all' : 'active')}
+                onClick={() => {
+                  setPecFilter(pecFilter === 'active' ? 'all' : 'active');
+                  setPecPage(1);
+                }}
                 className={`px-2.5 py-1 rounded-full text-label-sm whitespace-nowrap ${
                   pecFilter === 'active'
                     ? 'bg-light-primary text-light-on-primary'
@@ -426,7 +491,7 @@ export const ScheduleAndPEC: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                {visiblePecStudents.map((stu) => {
+                {pagedPecStudents.map((stu) => {
                   const cls = store.classes.find((c) => c.id === stu.classId);
                   const revealed = Boolean(revealedIds[stu.id]);
                   return (
@@ -487,6 +552,36 @@ export const ScheduleAndPEC: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {visiblePecStudents.length > PEC_PAGE_SIZE && (
+            <div className="px-gutter-lg py-2.5 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between text-body-sm">
+              <span className="text-light-on-surface-variant tabular-nums">
+                Hiển thị {(safePecPage - 1) * PEC_PAGE_SIZE + 1}–
+                {Math.min(safePecPage * PEC_PAGE_SIZE, visiblePecStudents.length)} /{' '}
+                {visiblePecStudents.length} học viên
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePecPage <= 1}
+                  onClick={() => setPecPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded border border-light-outline-variant disabled:opacity-40 text-label-sm"
+                >
+                  Trước
+                </button>
+                <span className="font-mono text-mono-sm px-2 tabular-nums">
+                  {safePecPage}/{pecTotalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePecPage >= pecTotalPages}
+                  onClick={() => setPecPage((p) => Math.min(pecTotalPages, p + 1))}
+                  className="px-2.5 py-1 rounded border border-light-outline-variant disabled:opacity-40 text-label-sm"
+                >
+                  Sau
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       </div>
 
