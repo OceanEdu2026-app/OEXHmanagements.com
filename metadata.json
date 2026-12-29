@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Ocean EDU Admin",
+  "description": "Ocean EDU - Student management list (Unofficial) ver 1.7.3 — Hệ thống quản lý học viên, lớp học, chuyên cần, giáo trình, tài khoản PEC và sao lưu dữ liệu đa thiết bị.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

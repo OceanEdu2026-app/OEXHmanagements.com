@@ -1,0 +1,196 @@
+import { SkinDefinition } from '../types/ocean';
+
+export const SKINS: SkinDefinition[] = [
+  // Aesthetic 2000s (7)
+  {
+    id: 'default',
+    name: 'Default (Sóng biển)',
+    iface: 'classic',
+    group: 'Aesthetic 2000s',
+    swatch: 'linear-gradient(135deg, #005F95 0%, #0B8FD0 100%)',
+    description: 'Màu sóng biển đặc trưng Ocean EDU, cân bằng sáng và rõ nét.',
+  },
+  {
+    id: 'y2k',
+    name: 'Y2K Chrome',
+    iface: 'square',
+    group: 'Aesthetic 2000s',
+    swatch: 'linear-gradient(135deg, #1D4ED8 0%, #93C5FD 100%)',
+    description: 'Xanh bạc hiện đại phong cách đầu thập niên 2000.',
+  },
+  {
+    id: 'mcbling',
+    name: 'McBling Rose',
+    iface: 'soft',
+    group: 'Aesthetic 2000s',
+    swatch: 'linear-gradient(135deg, #BE185D 0%, #F472B6 100%)',
+    description: 'Tông hồng ngọc nổi bật, mềm mại và giàu năng lượng.',
+  },
+  {
+    id: 'aero',
+    name: 'Frutiger Aero',
+    iface: 'glass',
+    group: 'Aesthetic 2000s',
+    swatch: 'linear-gradient(135deg, #0077B6 0%, #48CAE4 100%)',
+    description: 'Trong suốt kiểu kính xanh dương lấy cảm hứng thiên nhiên.',
+  },
+  {
+    id: 'preppy',
+    name: 'Preppy Navy',
+    iface: 'ruled',
+    group: 'Aesthetic 2000s',
+    swatch: 'linear-gradient(135deg, #0F4C81 0%, #3B82A6 100%)',
+    description: 'Học đường cổ điển với kẻ dòng ngay ngắn.',
+  },
+  {
+    id: 'goth',
+    name: 'Minimal Mono',
+    iface: 'stark',
+    group: 'Aesthetic 2000s',
+    isDark: true,
+    swatch: 'linear-gradient(135deg, #181C20 0%, #404750 100%)',
+    description: 'Tương phản cao tối giản, giảm ánh sáng chói.',
+  },
+  {
+    id: 'fantasy',
+    name: 'Soft Fantasy',
+    iface: 'soft',
+    group: 'Aesthetic 2000s',
+    swatch: 'linear-gradient(135deg, #0284C7 0%, #7DD3FC 100%)',
+    description: 'Sắc xanh dịu nhẹ cho phiên làm việc kéo dài.',
+  },
+
+  // Diversity 2010s (8)
+  {
+    id: 'aerox',
+    name: 'Aero X',
+    iface: 'glass',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #0369A1 0%, #06B6D4 100%)',
+    description: 'Biến thể Aero tương phản rõ cho bảng dữ liệu dày.',
+  },
+  {
+    id: 'vapor',
+    name: 'Vaporwave Grid',
+    iface: 'grid',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #6D28D9 0%, #A78BFA 100%)',
+    description: 'Tím thanh lịch phối lưới rõ ràng.',
+  },
+  {
+    id: 'indie',
+    name: 'Indie Collage',
+    iface: 'collage',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #0F766E 0%, #5EEAD4 100%)',
+    description: 'Sắc xanh ngọc tự nhiên và nhẹ nhàng.',
+  },
+  {
+    id: 'seapunk',
+    name: 'Seapunk Lagoon',
+    iface: 'glass',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #0E7490 0%, #22D3EE 100%)',
+    description: 'Hơi hướng đại dương xanh biếc dịu mắt.',
+  },
+  {
+    id: 'cottage',
+    name: 'Cottage Meadow',
+    iface: 'soft',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #3F6212 0%, #84CC16 100%)',
+    description: 'Xanh lá tự nhiên, dễ chịu cho đọc báo cáo.',
+  },
+  {
+    id: 'academia',
+    name: 'Dark Academia',
+    iface: 'notebook',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #78350F 0%, #D97706 100%)',
+    description: 'Tông nâu ấm cổ điển như sổ tay học thuật.',
+  },
+  {
+    id: 'goblin',
+    name: 'Earthy Desk',
+    iface: 'stark',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #57534E 0%, #A8A29E 100%)',
+    description: 'Sắc đất trung tính tập trung vào chữ số.',
+  },
+  {
+    id: 'lightac',
+    name: 'Light Academia',
+    iface: 'ruled',
+    group: 'Diversity 2010s',
+    swatch: 'linear-gradient(135deg, #4D7C0F 0%, #A3E635 100%)',
+    description: 'Giấy sáng thanh thoát cho in ấn và ghi chú.',
+  },
+
+  // Post-modernized 2020s (7)
+  {
+    id: 'neo2k',
+    name: 'Neo Y2K',
+    iface: 'square',
+    group: 'Post-modernized 2020s',
+    swatch: 'linear-gradient(135deg, #2563EB 0%, #60A5FA 100%)',
+    description: 'Sắc xanh điện tử hiện đại và gọn gàng.',
+  },
+  {
+    id: 'realism',
+    name: 'Tactile Glass',
+    iface: 'glass',
+    group: 'Post-modernized 2020s',
+    swatch: 'linear-gradient(135deg, #005F95 0%, #38BDF8 100%)',
+    description: 'Cấu trúc phẳng kết hợp lớp bóng tinh tế.',
+  },
+  {
+    id: 'dark',
+    name: 'Dark Mode 2020s',
+    iface: 'compact',
+    group: 'Post-modernized 2020s',
+    isDark: true,
+    swatch: 'linear-gradient(135deg, #0B0F12 0%, #1C2024 100%)',
+    description: 'Chế độ tối chuẩn WCAG cho ca học buổi tối.',
+  },
+  {
+    id: 'classic',
+    name: 'Classic Ledger',
+    iface: 'ruled',
+    group: 'Post-modernized 2020s',
+    swatch: 'linear-gradient(135deg, #1E3A5F 0%, #46617B 100%)',
+    description: 'Tối ưu đọc bảng điểm danh dài và xuất báo cáo.',
+  },
+  {
+    id: 'disrupt',
+    name: 'Poster Disrupt',
+    iface: 'poster',
+    group: 'Post-modernized 2020s',
+    swatch: 'linear-gradient(135deg, #C2410C 0%, #FB923C 100%)',
+    description: 'Điểm nhấn cam tương phản mạnh cho cảnh báo.',
+  },
+  {
+    id: 'collage',
+    name: 'Studio Collage',
+    iface: 'collage',
+    group: 'Post-modernized 2020s',
+    swatch: 'linear-gradient(135deg, #005F95 0%, #0F8A4B 100%)',
+    description: 'Hài hòa xanh biển và xanh lục cho vận hành.',
+  },
+  {
+    id: 'cyber',
+    name: 'Cyber Grid',
+    iface: 'grid',
+    group: 'Post-modernized 2020s',
+    isDark: true,
+    swatch: 'linear-gradient(135deg, #1E1B4B 0%, #6D28D9 100%)',
+    description: 'Chế độ tối ánh tím cho quản lý dữ liệu.',
+  },
+];
+
+export const SKIN_MAP: Record<string, SkinDefinition> = SKINS.reduce(
+  (acc, s) => {
+    acc[s.id] = s;
+    return acc;
+  },
+  {} as Record<string, SkinDefinition>
+);
