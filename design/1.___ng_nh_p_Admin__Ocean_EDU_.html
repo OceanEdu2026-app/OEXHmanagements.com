@@ -1,0 +1,323 @@
+<!DOCTYPE html><html lang="vi" data-theme="day" data-primary="ocean" data-skin="default" data-iface="classic"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập Admin — Ocean EDU - Student management list (Unofficial) ver 1.7.3</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="dd7cef264034674f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#0B8FD0',
+        'success': '#0F8A4B',
+        'on-success': '#090909',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#0B5D32',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'track-kindy': '#B45309',
+        'track-kids': '#1A73E8',
+        'track-teens': '#E11D2E',
+        'track-ielts': '#15803D',
+        'light-primary': '#005F95',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1578B8',
+        'light-on-primary-container': '#F8FAFF',
+        'light-secondary': '#46617B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4E0FE',
+        'light-on-secondary-container': '#16324A',
+        'light-tertiary': '#854D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCBE',
+        'light-on-tertiary-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FF',
+        'light-on-background': '#181C20',
+        'light-surface': '#F7F9FF',
+        'light-surface-dim': '#D8DAE0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3F9',
+        'light-surface-container': '#ECEEF4',
+        'light-surface-container-high': '#E6E8EE',
+        'light-surface-container-highest': '#E0E2E8',
+        'light-on-surface': '#181C20',
+        'light-surface-variant': '#DCE3EE',
+        'light-on-surface-variant': '#404750',
+        'light-outline': '#707881',
+        'light-outline-variant': '#C0C7D2',
+        'light-inverse-surface': '#2D3135',
+        'light-inverse-on-surface': '#EEF1F6',
+        'light-inverse-primary': '#97CBFF',
+        'dark-primary': '#97CBFF',
+        'dark-on-primary': '#003353',
+        'dark-primary-container': '#1578B8',
+        'dark-on-primary-container': '#F8FAFF',
+        'dark-secondary': '#AEC9E7',
+        'dark-on-secondary': '#16324A',
+        'dark-secondary-container': '#2E4962',
+        'dark-on-secondary-container': '#CEE5FF',
+        'dark-tertiary': '#FFB871',
+        'dark-on-tertiary': '#4A2800',
+        'dark-tertiary-container': '#6A3C00',
+        'dark-on-tertiary-container': '#FFDCBE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101418',
+        'dark-on-background': '#E0E2E8',
+        'dark-surface': '#101418',
+        'dark-surface-dim': '#0B0F12',
+        'dark-surface-bright': '#36393E',
+        'dark-surface-container-lowest': '#0B0F12',
+        'dark-surface-container-low': '#181C20',
+        'dark-surface-container': '#1C2024',
+        'dark-surface-container-high': '#272A2F',
+        'dark-surface-container-highest': '#32353A',
+        'dark-on-surface': '#E0E2E8',
+        'dark-surface-variant': '#404750',
+        'dark-on-surface-variant': '#C0C7D2',
+        'dark-outline': '#8A919B',
+        'dark-outline-variant': '#404750',
+        'dark-inverse-surface': '#E0E2E8',
+        'dark-inverse-on-surface': '#2D3135',
+        'dark-inverse-primary': '#00639B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .ocean-wave-bg {
+      background: linear-gradient(180deg, #E8F4FC 0%, #F7F9FF 58%, #E1F0FA 100%);
+    }
+    .ocean-wave-band {
+      background: linear-gradient(135deg, rgba(21, 120, 184, 0.08) 0%, rgba(11, 143, 208, 0.14) 100%);
+    }
+  </style>
+  <script>
+    try {
+      var saved = JSON.parse(localStorage.getItem('oceanEdu.v1') || '{}');
+      var skins = ['default','y2k','mcbling','aero','preppy','goth','fantasy','aerox','vapor','indie','seapunk','cottage','academia','goblin','lightac','neo2k','realism','dark','classic','disrupt','collage','cyber'];
+      var skinIface = { default:'classic',y2k:'square',mcbling:'soft',aero:'glass',preppy:'ruled',goth:'stark',fantasy:'soft',aerox:'glass',vapor:'grid',indie:'collage',seapunk:'glass',cottage:'soft',academia:'notebook',goblin:'stark',lightac:'ruled',neo2k:'square',realism:'glass',dark:'compact',classic:'ruled',disrupt:'poster',collage:'collage',cyber:'grid' };
+      var skin = 'default';
+      var who = JSON.parse(sessionStorage.getItem('oceanEduUser') || 'null');
+      var accounts = saved.accounts || [];
+      for (var i = 0; i < accounts.length; i++) {
+        var look = who && accounts[i].username === who.username ? accounts[i].appearance : null;
+        var rawSkin = look && look.skin;
+        if (rawSkin === 'minimal') rawSkin = 'goth';
+        if (look && skins.indexOf(rawSkin) >= 0) skin = rawSkin;
+      }
+      document.documentElement.setAttribute('data-skin', skin);
+      document.documentElement.setAttribute('data-iface', skinIface[skin] || 'classic');
+    } catch (e) {}
+  </script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <!-- Subtle Ocean EDU decorative wave layer -->
+  <div class="decor pointer-events-none fixed inset-0 overflow-hidden z-0 ocean-wave-bg" aria-hidden="true">
+    <div class="sea-bed absolute inset-x-0 bottom-0 h-44 ocean-wave-band border-t border-light-outline-variant/40"></div>
+    <svg class="absolute bottom-0 inset-x-0 w-full h-36 opacity-25" viewBox="0 0 1440 160" preserveAspectRatio="none">
+      <path fill="#1578B8" d="M0,96 C240,144 480,48 720,96 C960,144 1200,48 1440,96 L1440,160 L0,160 Z"></path>
+      <path fill="#0B8FD0" fill-opacity="0.45" d="M0,120 C320,70 640,155 960,110 C1200,76 1340,118 1440,128 L1440,160 L0,160 Z"></path>
+    </svg>
+  </div>
+
+  <!-- Required backward-compatible system hooks -->
+  <div id="print-root" class="hidden"></div>
+  <div id="loader" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-light-surface/80">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg text-center shadow-lg">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDiskp83rEfYq3q8gXBG4VeZBmU6QOmlC0nhDI34r1IC4PUlF6eDmrtVbHnhxvVKJwzWYY8-QRfHelZS1TJh2Clbk1aeAcRjZa9sxYVrR5sMHkdifKF_pScTomaqU5EFKllqjlKogJF_QIWZ0vWKG0RhIvKEvCJn_FBOl39m769K2oeve9XcRPXQsVdz1SWn4KD16LMqoro5nSBWzrrPNVZMQptfCJYsN51SoIE7yHAvOQsvkL17bvV76Fv" alt class="w-12 h-12 mx-auto mb-gutter-sm rounded-full" data-stitch-original-src="a86aec174cd2dea0===../../uploads/token-40e516.png">
+      <p id="loader-title" class="font-title text-title-md text-light-on-surface">Đang đọc dữ liệu hệ thống...</p>
+      <p id="loader-note" class="text-body-sm text-light-on-surface-variant"></p>
+    </div>
+  </div>
+  <div id="syncbox" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="noticebox" class="hidden"></div>
+  <div id="gatebox" class="hidden"></div>
+  <div id="clockbox" class="hidden"></div>
+  <div id="settingsbox" class="hidden"></div>
+  <div id="previewbox" class="hidden"></div>
+
+  <!-- Main Mount #app -->
+  <div id="app" class="relative z-10 min-h-screen flex flex-col justify-between p-gutter-lg">
+    <!-- Top minimal bar: system identity + live 12h clock -->
+    <header class="w-full max-w-6xl mx-auto flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant">
+          <span data-design-text-token="mono-sm">ver 1.7.3 · Admin Portal</span>
+        </span>
+      </div>
+      <button type="button" onclick="document.getElementById(&#39;clock-chip-time&#39;).textContent = new Date().toLocaleTimeString(&#39;en-US&#39;, {hour:&#39;numeric&#39;, minute:&#39;2-digit&#39;, second:&#39;2-digit&#39;, hour12:true})" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:border-light-primary transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">schedule</span>
+        <span id="clock-chip-time" data-live="time-sec" class="font-mono text-mono-sm tabular-nums text-light-on-surface">08:21:41 A.M.</span>
+      </button>
+    </header>
+
+    <!-- Centered Admin Login Card -->
+    <main class="flex-1 flex items-center justify-center py-gutter-xl">
+      <section class="w-full max-w-[440px] bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xl shadow-lg">
+        <!-- Brand Header -->
+        <div class="flex flex-col items-center text-center gap-gutter-sm mb-gutter-lg">
+          <div class="w-16 h-16 rounded-full bg-light-surface-container-low border border-light-outline-variant p-1.5 flex items-center justify-center">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDiskp83rEfYq3q8gXBG4VeZBmU6QOmlC0nhDI34r1IC4PUlF6eDmrtVbHnhxvVKJwzWYY8-QRfHelZS1TJh2Clbk1aeAcRjZa9sxYVrR5sMHkdifKF_pScTomaqU5EFKllqjlKogJF_QIWZ0vWKG0RhIvKEvCJn_FBOl39m769K2oeve9XcRPXQsVdz1SWn4KD16LMqoro5nSBWzrrPNVZMQptfCJYsN51SoIE7yHAvOQsvkL17bvV76Fv" alt="Logo Ocean EDU" class="w-full h-full object-contain rounded-full" data-stitch-original-src="a86aec174cd2dea0===../../uploads/token-40e516.png">
+          </div>
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Ocean EDU Admin</h1>
+            <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant mt-1">
+              Hệ thống quản lý học viên &amp; vận hành đào tạo nội bộ
+            </p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-sm" class="text-label-sm">Chỉ dành cho Quản trị viên (Admin)</span>
+          </span>
+        </div>
+
+        <!-- Inline Error Alert (toggleable) -->
+        <div id="login-error-banner" hidden class="mb-gutter-md p-gutter-sm rounded bg-light-error-container text-light-on-error-container border border-light-error/30 flex items-start gap-gutter-sm" role="alert">
+          <span class="material-symbols-outlined text-[18px] mt-0.5 shrink-0" aria-hidden="true">error</span>
+          <div class="text-body-sm">
+            <p class="font-semibold">Đăng nhập không thành công</p>
+            <p id="login-error-msg">Tên tài khoản hoặc mật khẩu quản trị chưa chính xác.</p>
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form onsubmit="event.preventDefault(); document.getElementById(&#39;login-error-banner&#39;).hidden = false;" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="login-username" data-design-text-token="label-md" class="text-label-md text-light-on-surface">
+              Tài khoản Admin
+            </label>
+            <div class="relative">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">person</span>
+              <input id="login-username" name="username" type="text" autocomplete="username" value="25040392" placeholder="Nhập mã quản trị viên..." required class="w-full pl-10 pr-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md placeholder:text-light-on-surface-variant/60 focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label for="login-password" data-design-text-token="label-md" class="text-label-md text-light-on-surface">
+                Mật khẩu
+              </label>
+              <span class="text-body-sm text-light-on-surface-variant">Mã hóa cục bộ</span>
+            </div>
+            <div class="relative">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">lock</span>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" value="Origin2003" placeholder="Nhập mật khẩu..." required class="w-full pl-10 pr-10 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <button type="button" aria-label="Hiện hoặc ẩn mật khẩu" onclick="var p=document.getElementById(&#39;login-password&#39;); p.type = p.type === &#39;password&#39; ? &#39;text&#39; : &#39;password&#39;;" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-sm pt-1">
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Ghi nhớ phiên trên máy này</span>
+            </label>
+            <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+              <input type="checkbox" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Tự khóa sau 30p</span>
+            </label>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full mt-gutter-xs inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+            <span data-design-text-token="label-lg">Đăng nhập vào hệ thống</span>
+          </button>
+        </form>
+
+        <!-- Data Source Info -->
+        <div class="mt-gutter-lg pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm text-body-sm text-light-on-surface-variant">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">database</span>
+            <span>Nguồn lưu: <code class="font-mono text-mono-sm text-light-on-surface">oceanEdu.v1</code></span>
+          </span>
+          <span>Không hỗ trợ tự đăng ký</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm text-light-on-surface-variant">
+      <span>Ocean EDU - Student management list (Unofficial) · Nội bộ Quản trị viên</span>
+      <span>Skin mặc định: <strong class="text-light-on-surface">Default (Sóng biển)</strong></span>
+    </footer>
+  </div>
+
+
+</body></html>

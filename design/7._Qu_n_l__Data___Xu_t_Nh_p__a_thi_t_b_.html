@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="vi" data-theme="day" data-primary="ocean" data-skin="default" data-iface="classic"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Data &amp; Xuất/Nhập đa thiết bị — Ocean EDU Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="dd7cef264034674f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#0B8FD0',
+        'success': '#0F8A4B',
+        'on-success': '#090909',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#0B5D32',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'track-kindy': '#B45309',
+        'track-kids': '#1A73E8',
+        'track-teens': '#E11D2E',
+        'track-ielts': '#15803D',
+        'light-primary': '#005F95',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1578B8',
+        'light-on-primary-container': '#F8FAFF',
+        'light-secondary': '#46617B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4E0FE',
+        'light-on-secondary-container': '#16324A',
+        'light-tertiary': '#854D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCBE',
+        'light-on-tertiary-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FF',
+        'light-on-background': '#181C20',
+        'light-surface': '#F7F9FF',
+        'light-surface-dim': '#D8DAE0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3F9',
+        'light-surface-container': '#ECEEF4',
+        'light-surface-container-high': '#E6E8EE',
+        'light-surface-container-highest': '#E0E2E8',
+        'light-on-surface': '#181C20',
+        'light-surface-variant': '#DCE3EE',
+        'light-on-surface-variant': '#404750',
+        'light-outline': '#707881',
+        'light-outline-variant': '#C0C7D2',
+        'light-inverse-surface': '#2D3135',
+        'light-inverse-on-surface': '#EEF1F6',
+        'light-inverse-primary': '#97CBFF',
+        'dark-primary': '#97CBFF',
+        'dark-on-primary': '#003353',
+        'dark-primary-container': '#1578B8',
+        'dark-on-primary-container': '#F8FAFF',
+        'dark-secondary': '#AEC9E7',
+        'dark-on-secondary': '#16324A',
+        'dark-secondary-container': '#2E4962',
+        'dark-on-secondary-container': '#CEE5FF',
+        'dark-tertiary': '#FFB871',
+        'dark-on-tertiary': '#4A2800',
+        'dark-tertiary-container': '#6A3C00',
+        'dark-on-tertiary-container': '#FFDCBE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101418',
+        'dark-on-background': '#E0E2E8',
+        'dark-surface': '#101418',
+        'dark-surface-dim': '#0B0F12',
+        'dark-surface-bright': '#36393E',
+        'dark-surface-container-lowest': '#0B0F12',
+        'dark-surface-container-low': '#181C20',
+        'dark-surface-container': '#1C2024',
+        'dark-surface-container-high': '#272A2F',
+        'dark-surface-container-highest': '#32353A',
+        'dark-on-surface': '#E0E2E8',
+        'dark-surface-variant': '#404750',
+        'dark-on-surface-variant': '#C0C7D2',
+        'dark-outline': '#8A919B',
+        'dark-outline-variant': '#404750',
+        'dark-inverse-surface': '#E0E2E8',
+        'dark-inverse-on-surface': '#2D3135',
+        'dark-inverse-primary': '#00639B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="decor pointer-events-none fixed inset-x-0 top-0 h-1 bg-light-primary-container z-40" aria-hidden="true"></div>
+  <div id="print-root" class="hidden"></div>
+
+  <div id="app" class="min-h-screen flex bg-light-surface">
+    <aside class="w-[256px] shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between">
+      <div>
+        <div class="h-[60px] px-gutter-md border-b border-light-outline-variant flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDiskp83rEfYq3q8gXBG4VeZBmU6QOmlC0nhDI34r1IC4PUlF6eDmrtVbHnhxvVKJwzWYY8-QRfHelZS1TJh2Clbk1aeAcRjZa9sxYVrR5sMHkdifKF_pScTomaqU5EFKllqjlKogJF_QIWZ0vWKG0RhIvKEvCJn_FBOl39m769K2oeve9XcRPXQsVdz1SWn4KD16LMqoro5nSBWzrrPNVZMQptfCJYsN51SoIE7yHAvOQsvkL17bvV76Fv" alt="Ocean EDU" class="w-8 h-8 rounded-full shrink-0 object-contain" data-stitch-original-src="a86aec174cd2dea0===../../uploads/token-40e516.png">
+          <div>
+            <p class="font-title text-title-md text-light-on-surface leading-tight">Ocean EDU</p>
+            <p class="text-body-sm text-light-on-surface-variant leading-tight">Admin ver 1.7.3</p>
+          </div>
+        </div>
+        <nav aria-label="Điều hướng chính" class="p-gutter-sm flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span><span>Tổng quan</span></a>
+          <a href="../classes/Classes.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span><span>Lớp học</span></a>
+          <a href="../students/Students.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span><span>Thư viện học viên</span></a>
+          <a href="../attendance/Attendance.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span><span>Chuyên cần &amp; Điểm danh</span></a>
+          <a href="../schedule-pec/ScheduleAndPEC.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span><span>Lịch lớp, Nghỉ lễ &amp; PEC</span></a>
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded bg-light-secondary-container text-light-on-secondary-container font-label"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">database</span><span>Quản lý Data &amp; Xuất/Nhập</span></a>
+        </nav>
+      </div>
+      <div class="p-gutter-md border-t border-light-outline-variant bg-light-surface-container-low">
+        <p class="text-label-md text-light-on-surface">Admin Quang Đức</p>
+        <p class="text-body-sm text-light-on-surface-variant font-mono">25040392</p>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-[60px] sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <h1 class="font-title text-title-md text-light-on-surface">Quản lý Data trực tiếp (<code class="font-mono">oceanEdu.v1</code>) &amp; Backup đa thiết bị</h1>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" onclick="document.getElementById(&#39;gatebox&#39;).hidden = false;" class="px-gutter-sm py-1.5 rounded border border-light-error text-light-error text-label-md hover:bg-light-error-container/20">Kiểm tra sức khỏe Data</button>
+          <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary text-label-md">Tạo Snapshot Rollback</button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg max-w-[1440px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Backup, Sync & Multi-device Transfer Hub -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+          <!-- Full JSON Snapshot (Cross-line / Cross-device) -->
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface">Xuất / Nhập JSON Snapshot</h2>
+                <p class="text-body-sm text-light-on-surface-variant">Chuyển toàn bộ dữ liệu sang line/máy khác giữ nguyên 100% liên kết lớp–học viên–điểm danh–PEC–nghỉ lễ.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">schema v1.7.3</span>
+            </div>
+            <div class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant">
+              Metadata: appVersion=1.7.3 · classes=14 · students=218 · checksum=sha256:9f4a...c21
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary text-light-on-primary text-label-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+                <span>Xuất Full Snapshot (.json)</span>
+              </button>
+              <button type="button" onclick="document.getElementById(&#39;gatebox&#39;).hidden = false;" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+                <span>Nhập Snapshot (Tự backup trước)</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Excel/CSV Wizard (xlsx.full.min.js) -->
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface">Xuất / Nhập Excel &amp; CSV (SheetJS)</h2>
+                <p class="text-body-sm text-light-on-surface-variant">Wizard 4 bước: Tải file → Ánh xạ cột → Kiểm tra trùng → Gộp (Merge) hoặc Thay thế.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm">xlsx.full.min.js</span>
+            </div>
+            <div class="flex items-center gap-2 text-label-sm">
+              <span class="px-2 py-1 rounded bg-light-primary/10 text-light-primary font-medium">1. Tải file</span>
+              <span>→</span>
+              <span class="px-2 py-1 rounded bg-light-surface-container text-light-on-surface-variant">2. Ánh xạ cột</span>
+              <span>→</span>
+              <span class="px-2 py-1 rounded bg-light-surface-container text-light-on-surface-variant">3. Kiểm tra trùng</span>
+              <span>→</span>
+              <span class="px-2 py-1 rounded bg-light-surface-container text-light-on-surface-variant">4. Thực thi</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">table_view</span>
+                <span>Xuất báo cáo Excel</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+                <span>Mở Wizard nhập Excel</span>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Student Photo Archive (img/ folder) -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div>
+              <div class="flex items-center gap-gutter-sm">
+                <h2 class="font-headline text-headline-md text-light-on-surface">Kho ảnh Học viên (Thư mục <code class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container">img/</code>)</h2>
+                <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container text-label-sm">214 / 218 HV đã có ảnh</span>
+              </div>
+              <p class="text-body-sm text-light-on-surface-variant mt-1">
+                Ảnh học viên được lưu archive theo mã (<code class="font-mono text-mono-sm">img/&lt;mã_hv&gt;.jpg</code>) trong cùng thư mục hệ thống để không bị mất ảnh khi chuyển thiết bị hoặc xóa cache trình duyệt.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" onclick="pickLocalImgDirectory()" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary text-light-on-primary text-label-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_open</span>
+                <span>Chọn thư mục img/ cục bộ</span>
+              </button>
+              <button type="button" onclick="exportImgArchiveManifest()" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">archive</span>
+                <span>Tải Archive img/ (.zip)</span>
+              </button>
+              <button type="button" onclick="remapStudentPhotosByCode()" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+                <span>Ánh xạ lại theo mã HV</span>
+              </button>
+              <input type="file" id="img-dir-fallback" webkitdirectory multiple accept="image/*" hidden onchange="handleImgDirFallback(event)">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm font-mono text-mono-sm">
+            <div id="img-path-status" class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">
+              Đường dẫn chuẩn: ./img/24_0015871.jpg
+            </div>
+            <div id="img-size-status" class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">
+              Dung lượng kho ảnh: ~18.4 MB (214 tệp)
+            </div>
+            <div id="img-missing-status" class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant text-warning font-medium">
+              4 học viên chưa có ảnh trong img/
+            </div>
+          </div>
+        </section>
+
+        <!-- Direct Data Editor & Health Check -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Trình duyệt &amp; Chỉnh sửa Data trực tiếp (oceanEdu.v1)</h2>
+              <p class="text-body-sm text-light-on-surface-variant">Hỗ trợ inline edit, JSON validator, Diff Preview và hoàn tác (Rollback) tức thì.</p>
+            </div>
+            <div class="flex flex-wrap gap-1 text-label-sm">
+              <span class="px-2.5 py-1 rounded bg-light-primary/10 text-light-primary font-medium">Classes (14)</span>
+              <span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant">Students (218)</span>
+              <span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant">PEC (211)</span>
+              <span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant">Holidays (2)</span>
+              <span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant">Accounts (1)</span>
+            </div>
+          </header>
+
+          <div class="p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <div class="lg:col-span-7">
+              <label for="json-editor" class="text-label-md text-light-on-surface block mb-2">JSON Viewer / Editor (Có kiểm tra cú pháp)</label>
+              <textarea id="json-editor" rows="10" class="w-full rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-sm p-gutter-md text-light-on-surface">{
+  &#34;storageKey&#34;: &#34;oceanEdu.v1&#34;,
+  &#34;rev&#34;: 1400,
+  &#34;classesCount&#34;: 14,
+  &#34;activeStudents&#34;: 218,
+  &#34;holidays&#34;: [
+    { &#34;date&#34;: &#34;2027-01-01&#34;, &#34;name&#34;: &#34;Tết Dương lịch&#34;, &#34;skipDenominator&#34;: true }
+  ]
+}</textarea>
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+              <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+                <p class="text-label-md text-light-on-surface mb-1">Kiểm tra sức khỏe dữ liệu</p>
+                <ul class="text-body-sm text-light-on-surface-variant space-y-1">
+                  <li>• 0 học viên mồ côi không lớp</li>
+                  <li>• 1 mã học viên nghi ngờ trùng lặp</li>
+                  <li>• 100% khóa liên kết PEC ↔ Học viên hợp lệ</li>
+                </ul>
+              </div>
+              <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+                <p class="text-label-md text-light-on-surface mb-1">Nhật ký thay đổi (Audit Log)</p>
+                <p class="text-body-sm text-light-on-surface-variant font-mono">27/12 17:00 · Snapshot tự động #1400</p>
+                <p class="text-body-sm text-light-on-surface-variant font-mono">27/12 08:50 · Cập nhật trạng thái dừng HV 25_0025791</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- #gatebox Confirmation Modal -->
+  <div id="gatebox" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/45 p-gutter-md" role="dialog" aria-modal="true" aria-label="Việc cần xác nhận">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg w-full max-w-md p-gutter-lg shadow-xl">
+      <h2 class="font-headline text-headline-md text-light-on-surface mb-2">Xác nhận ghi đè dữ liệu (#gatebox)</h2>
+      <p class="text-body-md text-light-on-surface-variant mb-gutter-md">
+        Hệ thống sẽ tự động tạo bản sao lưu khẩn cấp trong <code class="font-mono text-mono-sm">oceanEdu.v1</code> trước khi áp dụng thay đổi.
+      </p>
+      <div class="flex justify-end gap-gutter-sm">
+        <button type="button" onclick="document.getElementById(&#39;gatebox&#39;).hidden = true;" class="px-gutter-md py-2 rounded border border-light-outline-variant text-label-md">Hủy</button>
+        <button type="button" onclick="document.getElementById(&#39;gatebox&#39;).hidden = true;" class="px-gutter-md py-2 rounded bg-light-primary text-light-on-primary text-label-md">Xác nhận thực thi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" hidden class="fixed bottom-4 right-4 z-50 px-gutter-md py-2.5 rounded-md bg-light-on-surface text-light-surface text-label-md shadow-lg"></div>
+
+  <script>
+    let imgDirectoryHandle = null;
+    let scannedImgIndex = {};
+
+    function showDataToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.hidden = false;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+    }
+
+    function persistImgMapToStorage(map) {
+      try {
+        const raw = localStorage.getItem('oceanEdu.v1');
+        const store = raw ? JSON.parse(raw) : {};
+        store.photoArchive = { folder: 'img/', updatedAt: new Date().toISOString(), map: map };
+        localStorage.setItem('oceanEdu.v1', JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    async function pickLocalImgDirectory() {
+      if (window.showDirectoryPicker) {
+        try {
+          imgDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          let count = 0;
+          let totalBytes = 0;
+          const map = {};
+          for await (const entry of imgDirectoryHandle.values()) {
+            if (entry.kind === 'file' && /\.(jpg|jpeg|png|webp)$/i.test(entry.name)) {
+              const file = await entry.getFile();
+              const code = entry.name.replace(/\.[^.]+$/, '');
+              map[code] = 'img/' + entry.name;
+              totalBytes += file.size;
+              count++;
+            }
+          }
+          scannedImgIndex = map;
+          persistImgMapToStorage(map);
+          document.getElementById('img-size-status').textContent = 'Dung lượng kho ảnh: ~' + (totalBytes / (1024 * 1024)).toFixed(1) + ' MB (' + count + ' tệp)';
+          showDataToast('Đã kết nối thư mục ' + imgDirectoryHandle.name + '/ (' + count + ' ảnh học viên).');
+        } catch (err) {
+          if (err && err.name !== 'AbortError') showDataToast('Không thể truy cập thư mục img/.');
+        }
+      } else {
+        document.getElementById('img-dir-fallback').click();
+      }
+    }
+
+    function handleImgDirFallback(event) {
+      const files = Array.from(event.target.files || []).filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f.name));
+      const map = {};
+      let totalBytes = 0;
+      files.forEach(f => {
+        const code = f.name.replace(/\.[^.]+$/, '');
+        map[code] = 'img/' + f.name;
+        totalBytes += f.size;
+      });
+      scannedImgIndex = map;
+      persistImgMapToStorage(map);
+      document.getElementById('img-size-status').textContent = 'Dung lượng kho ảnh: ~' + (totalBytes / (1024 * 1024)).toFixed(1) + ' MB (' + files.length + ' tệp)';
+      showDataToast('Đã nạp danh sách ' + files.length + ' ảnh từ thư mục img/ cục bộ.');
+    }
+
+    function remapStudentPhotosByCode() {
+      const count = Object.keys(scannedImgIndex).length;
+      if (count > 0) {
+        persistImgMapToStorage(scannedImgIndex);
+        showDataToast('Đã ánh xạ lại ' + count + ' ảnh theo mã học viên vào oceanEdu.v1.');
+      } else {
+        showDataToast('Hãy chọn thư mục img/ cục bộ để ánh xạ lại ảnh theo mã HV.');
+      }
+    }
+
+    function exportImgArchiveManifest() {
+      showDataToast('Đang chuẩn bị gói Archive thư mục img/ theo mã học viên...');
+    }
+  </script>
+
+
+</body></html>
