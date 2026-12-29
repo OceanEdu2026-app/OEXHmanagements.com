@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Icon } from '../components/Icon';
 import { useOcean } from '../context/OceanContext';
 import { StudentRecord } from '../types/ocean';
+import { detectGitHubRepoFromLocation, GithubSyncMode } from '../utils/githubStorage';
 import {
   computeChecksum,
   computeHealthAudit,
@@ -14,6 +15,17 @@ type EditorTab = 'summary' | 'classes' | 'students' | 'remarks' | 'pec' | 'holid
 export const DataManager: React.FC = () => {
   const {
     store,
+    activeAnchor,
+    clearAnchor,
+    githubConfig,
+    githubSyncState,
+    githubSyncMessage,
+    hasUnsavedGithubChanges,
+    githubConfiguredForPush,
+    updateGithubConfig,
+    pullFromGitHub,
+    pushToGitHub,
+    exportGithubDataFile,
     createRollbackSnapshot,
     restoreSnapshot,
     replaceStoreFromJson,
@@ -22,6 +34,16 @@ export const DataManager: React.FC = () => {
     openGate,
     showToast,
   } = useOcean();
+
+  const [showToken, setShowToken] = useState(false);
+  const [commitNote, setCommitNote] = useState('');
+
+  useEffect(() => {
+    if (activeAnchor === 'github-sync') {
+      document.getElementById('github-sync')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      clearAnchor();
+    }
+  }, [activeAnchor, clearAnchor]);
 
   const [editorTab, setEditorTab] = useState<EditorTab>('summary');
   const [jsonError, setJsonError] = useState<string | null>(null);
@@ -341,6 +363,354 @@ export const DataManager: React.FC = () => {
       </div>
 
       <div className="flex-1 p-gutter-md lg:p-gutter-lg max-w-[1440px] w-full mx-auto flex flex-col gap-gutter-lg">
+        {/* GitHub Repository Save & Sync System */}
+        <section
+          id="github-sync"
+          className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <Icon name="cloud_sync" className="text-[22px] text-light-primary dark:text-dark-primary" />
+                <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                  Lưu &amp; Đồng bộ Data trực tiếp trên GitHub
+                </h2>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-label-sm font-medium ${
+                    githubSyncState === 'error' || githubSyncState === 'conflict'
+                      ? 'bg-light-error-container text-light-on-error-container'
+                      : githubSyncState === 'pushing' || githubSyncState === 'pulling'
+                      ? 'bg-light-secondary-container text-light-on-secondary-container'
+                      : hasUnsavedGithubChanges
+                      ? 'bg-warning-container text-on-warning-container'
+                      : 'bg-success-container text-on-success-container'
+                  }`}
+                >
+                  {githubSyncState === 'pushing'
+                    ? 'Đang đẩy lên GitHub...'
+                    : githubSyncState === 'pulling'
+                    ? 'Đang tải từ GitHub...'
+                    : githubSyncState === 'conflict'
+                    ? 'Xung đột phiên bản'
+                    : githubSyncState === 'error'
+                    ? 'Lỗi kết nối'
+                    : hasUnsavedGithubChanges
+                    ? `Chưa lưu lên GitHub (rev #${store.rev})`
+                    : `Đã đồng bộ (rev #${store.rev})`}
+                </span>
+              </div>
+              <p className="text-body-sm text-light-on-surface-variant mt-1">
+                Web đọc tệp dữ liệu chuẩn{' '}
+                <code className="font-mono text-mono-sm px-1 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container-high">
+                  public/data/ocean-edu-data.json
+                </code>{' '}
+                ngay trên GitHub và cho phép lưu commit ngược lại repository mà không bị mất dữ liệu khi đổi máy hoặc xóa cache trình duyệt.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-label-sm">
+              {(
+                [
+                  { id: 'github', label: 'GitHub Repository API' },
+                  { id: 'script', label: 'Apps Script Bridge' },
+                  { id: 'static', label: 'File tĩnh (Chỉ đọc)' },
+                ] as Array<{ id: GithubSyncMode; label: string }>
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => updateGithubConfig({ mode: m.id })}
+                  className={`px-3 py-1.5 rounded border transition-colors ${
+                    githubConfig.mode === m.id
+                      ? 'border-light-primary bg-light-primary/10 text-light-primary dark:text-dark-primary font-medium'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mode-specific configuration form */}
+          {githubConfig.mode === 'github' && (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+              <label className="md:col-span-3 flex flex-col gap-1">
+                <span className="text-label-sm text-light-on-surface-variant">GitHub Owner (User/Org)</span>
+                <input
+                  type="text"
+                  value={githubConfig.owner}
+                  onChange={(e) => updateGithubConfig({ owner: e.target.value })}
+                  placeholder="vd: oceanedu-admin"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm font-mono"
+                />
+              </label>
+              <label className="md:col-span-3 flex flex-col gap-1">
+                <span className="text-label-sm text-light-on-surface-variant">Tên Repository</span>
+                <input
+                  type="text"
+                  value={githubConfig.repo}
+                  onChange={(e) => updateGithubConfig({ repo: e.target.value })}
+                  placeholder="vd: ocean-edu-management"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm font-mono"
+                />
+              </label>
+              <label className="md:col-span-2 flex flex-col gap-1">
+                <span className="text-label-sm text-light-on-surface-variant">Nhánh (Branch)</span>
+                <input
+                  type="text"
+                  value={githubConfig.branch}
+                  onChange={(e) => updateGithubConfig({ branch: e.target.value })}
+                  placeholder="main"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm font-mono"
+                />
+              </label>
+              <label className="md:col-span-4 flex flex-col gap-1">
+                <span className="text-label-sm text-light-on-surface-variant">Đường dẫn tệp Data trong Repo</span>
+                <input
+                  type="text"
+                  value={githubConfig.filePath}
+                  onChange={(e) => updateGithubConfig({ filePath: e.target.value })}
+                  placeholder="public/data/ocean-edu-data.json"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm font-mono"
+                />
+              </label>
+
+              <div className="md:col-span-7 flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-label-sm text-light-on-surface-variant">
+                    GitHub Personal Access Token (Fine-Grained PAT — quyền Contents: Read &amp; Write)
+                  </span>
+                  {githubConfig.token && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateGithubConfig({ token: '' });
+                        showToast('Đã xóa GitHub Token khỏi trình duyệt này.');
+                      }}
+                      className="text-label-sm text-light-error hover:underline"
+                    >
+                      Xóa Token
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type={showToken ? 'text' : 'password'}
+                    autoComplete="off"
+                    value={githubConfig.token}
+                    onChange={(e) => updateGithubConfig({ token: e.target.value })}
+                    placeholder="github_pat_... (chỉ lưu cục bộ trên trình duyệt này)"
+                    className="flex-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowToken((v) => !v)}
+                    aria-label={showToken ? 'Ẩn Token' : 'Hiện Token'}
+                    className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-label-sm"
+                  >
+                    <Icon name={showToken ? 'visibility_off' : 'visibility'} className="text-[16px]" />
+                  </button>
+                </div>
+                <p className="text-[12px] text-light-on-surface-variant">
+                  Bảo mật: Token chỉ lưu trong trình duyệt này (<code className="font-mono">oceanEdu.githubSync.v1</code>), tuyệt đối không ghi vào commit GitHub hay file JSON xuất ra.
+                </p>
+              </div>
+
+              <div className="md:col-span-5 flex flex-col gap-1">
+                <span className="text-label-sm text-light-on-surface-variant">
+                  Ghi chú Commit (tùy chọn)
+                </span>
+                <input
+                  type="text"
+                  value={commitNote}
+                  onChange={(e) => setCommitNote(e.target.value)}
+                  placeholder={`chore(data): save ocean-edu-data rev #${store.rev}`}
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm"
+                />
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const detected = detectGitHubRepoFromLocation();
+                      if (detected) {
+                        updateGithubConfig({ owner: detected.owner, repo: detected.repo });
+                        showToast(`Đã tự nhận diện repo ${detected.owner}/${detected.repo}.`);
+                      } else {
+                        showToast('Đang chạy ngoài *.github.io — vui lòng nhập tay Owner và Tên Repo.');
+                      }
+                    }}
+                    className="text-[12px] text-light-primary hover:underline"
+                  >
+                    Tự nhận diện từ URL GitHub Pages
+                  </button>
+                  {githubConfig.lastSha && (
+                    <span className="font-mono text-[11px] text-light-on-surface-variant">
+                      SHA: {githubConfig.lastSha.slice(0, 7)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {githubConfig.mode === 'script' && (
+            <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-label-sm text-light-on-surface-variant">
+                  Google Apps Script Web App URL (kết thúc bằng /exec)
+                </span>
+                <input
+                  type="url"
+                  value={githubConfig.scriptUrl}
+                  onChange={(e) => updateGithubConfig({ scriptUrl: e.target.value })}
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2.5 py-1.5 text-body-sm font-mono"
+                />
+              </label>
+              <p className="text-[12px] text-light-on-surface-variant">
+                Dùng cầu nối Google Apps Script để đồng bộ đa thiết bị qua GET/POST mà không cần lưu GitHub PAT trên trình duyệt.
+              </p>
+            </div>
+          )}
+
+          {githubConfig.mode === 'static' && (
+            <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface-variant">
+              Đang đọc dữ liệu trực tiếp từ tệp tĩnh{' '}
+              <code className="font-mono text-mono-sm">./data/ocean-edu-data.json</code> cùng thư mục web. Sau khi chỉnh sửa, bạn có thể bấm{' '}
+              <strong>&ldquo;Tải ocean-edu-data.json&rdquo;</strong> và tải lên{' '}
+              <code className="font-mono text-mono-sm">public/data/ocean-edu-data.json</code> trên GitHub, hoặc chuyển sang tab{' '}
+              <strong>GitHub Repository API</strong> để lưu tự động chỉ với 1 bấm nút.
+            </div>
+          )}
+
+          {/* Sync options & live status message */}
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex flex-wrap items-center gap-gutter-md text-body-sm">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={githubConfig.autoPull}
+                  onChange={(e) => updateGithubConfig({ autoPull: e.target.checked })}
+                />
+                <span>Tự động tải dữ liệu mới từ GitHub khi mở web</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={githubConfig.autoPush}
+                  disabled={!githubConfiguredForPush}
+                  onChange={(e) => updateGithubConfig({ autoPush: e.target.checked })}
+                />
+                <span className={!githubConfiguredForPush ? 'opacity-60' : ''}>
+                  Tự động đẩy lên GitHub sau mỗi lần sửa (2 giây)
+                </span>
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-body-sm text-light-on-surface-variant">
+              {githubSyncMessage && <span>{githubSyncMessage}</span>}
+              {githubConfig.lastCommitUrl && (
+                <a
+                  href={githubConfig.lastCommitUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-light-primary hover:underline font-medium"
+                >
+                  Xem commit
+                </a>
+              )}
+            </div>
+          </div>
+
+          {/* Conflict Resolution Banner */}
+          {githubSyncState === 'conflict' && (
+            <div className="p-gutter-sm rounded bg-light-error-container/40 border border-light-error text-body-sm flex flex-wrap items-center justify-between gap-2">
+              <span className="text-light-error dark:text-dark-error font-medium">
+                Phát hiện dữ liệu trên GitHub vừa được cập nhật từ máy khác. Chọn tải bản mới hoặc ghi đè bằng dữ liệu máy này:
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void pullFromGitHub({ force: true })}
+                  className="px-3 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-label-sm"
+                >
+                  Tải bản mới từ GitHub
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void pushToGitHub({
+                      message: commitNote.trim() || undefined,
+                      forceOverwrite: true,
+                    })
+                  }
+                  className="px-3 py-1 rounded bg-light-error text-light-on-error text-label-sm"
+                >
+                  Ghi đè bản máy này lên GitHub
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Action buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-1 border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button
+                type="button"
+                disabled={
+                  githubSyncState === 'pushing' ||
+                  githubSyncState === 'pulling' ||
+                  githubConfig.mode === 'static'
+                }
+                onClick={() => {
+                  void pushToGitHub({ message: commitNote.trim() || undefined }).then((r) => {
+                    if (r.ok) setCommitNote('');
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container disabled:opacity-50"
+              >
+                <Icon name="cloud_upload" className="text-[18px]" />
+                <span>
+                  {githubSyncState === 'pushing' ? 'Đang đẩy lên GitHub...' : 'Lưu lên GitHub ngay'}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={githubSyncState === 'pushing' || githubSyncState === 'pulling'}
+                onClick={() => {
+                  if (hasUnsavedGithubChanges) {
+                    openGate({
+                      title: 'Tải lại dữ liệu từ GitHub?',
+                      description:
+                        'Bạn đang có thay đổi cục bộ chưa đẩy lên GitHub. Hệ thống sẽ thay thế bằng dữ liệu mới nhất trên GitHub.',
+                      confirmLabel: 'Tải từ GitHub',
+                      onConfirm: () => {
+                        void pullFromGitHub({ force: true });
+                      },
+                    });
+                  } else {
+                    void pullFromGitHub({ force: true });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md hover:bg-light-surface-container-low disabled:opacity-50"
+              >
+                <Icon name="cloud_download" className="text-[18px]" />
+                <span>Tải mới nhất từ GitHub</span>
+              </button>
+              <button
+                type="button"
+                onClick={exportGithubDataFile}
+                className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md hover:bg-light-surface-container-low"
+              >
+                <Icon name="file_save" className="text-[18px]" />
+                <span>Tải ocean-edu-data.json (Commit thủ công)</span>
+              </button>
+            </div>
+            <span className="text-[12px] text-light-on-surface-variant">
+              Deploy GitHub Pages: <strong>Settings → Pages → Source: GitHub Actions</strong> (đã cấu hình sẵn workflow)
+            </span>
+          </div>
+        </section>
+
         {/* Backup, Sync & Multi-device Transfer Hub */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
           {/* Full JSON Snapshot */}

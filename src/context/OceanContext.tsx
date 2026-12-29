@@ -32,8 +32,27 @@ import {
   SessionUser,
   StudentRecord,
 } from '../types/ocean';
+import {
+  GithubSyncConfig,
+  GithubSyncState,
+  hydrateRemoteJson,
+  isGithubPushConfigured,
+  loadGithubSyncConfig,
+  normalizeRepoPath,
+  pullFromGitHubSource,
+  pushToGitHubSource,
+  safeLocalGet,
+  safeLocalRemove,
+  safeLocalSet,
+  safeSessionGet,
+  safeSessionRemove,
+  safeSessionSet,
+  saveGithubSyncConfig,
+  serializeStoreForGitHub,
+} from '../utils/githubStorage';
 import { tryParseNativeOceanExport } from '../utils/importNativeOcean';
 import {
+  downloadTextFile,
   generatePecPassword,
   generatePecUsername,
   nowTimestampShort,
@@ -41,7 +60,7 @@ import {
 
 function loadStoreFromStorage(): OceanStore {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = safeLocalGet(STORAGE_KEY);
     if (!raw) return createSeedStore();
     const parsed = JSON.parse(raw) as Partial<OceanStore>;
     if (
@@ -51,11 +70,7 @@ function loadStoreFromStorage(): OceanStore {
       parsed.dataVersion !== DATA_VERSION
     ) {
       const fresh = createSeedStore();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-      } catch {
-        // ignore quota errors
-      }
+      safeLocalSet(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
     const fallback = createSeedStore();
@@ -79,12 +94,12 @@ function loadStoreFromStorage(): OceanStore {
 
 function loadSessionFromStorage(): SessionUser | null {
   try {
-    const sessionRaw = sessionStorage.getItem(SESSION_KEY);
+    const sessionRaw = safeSessionGet(SESSION_KEY);
     if (sessionRaw) return JSON.parse(sessionRaw) as SessionUser;
-    const localRaw = localStorage.getItem(SESSION_KEY);
+    const localRaw = safeLocalGet(SESSION_KEY);
     if (localRaw) {
       const parsed = JSON.parse(localRaw) as SessionUser;
-      sessionStorage.setItem(SESSION_KEY, localRaw);
+      safeSessionSet(SESSION_KEY, localRaw);
       return parsed;
     }
   } catch {
@@ -116,6 +131,11 @@ interface OceanContextValue {
   selectedClassId: string;
   selectedStudentId: string;
   syncState: 'synced' | 'saving';
+  githubConfig: GithubSyncConfig;
+  githubSyncState: GithubSyncState;
+  githubSyncMessage: string | null;
+  hasUnsavedGithubChanges: boolean;
+  githubConfiguredForPush: boolean;
   sidebarCollapsed: boolean;
   settingsOpen: boolean;
   clockOpen: boolean;
@@ -188,6 +208,10 @@ interface OceanContextValue {
   mergeImportedStudents: (rows: Partial<StudentRecord>[], mode: 'merge' | 'replace') => { added: number; updated: number };
   updatePhotoArchiveMap: (map: Record<string, string>, totalBytes?: number) => void;
   resetToSeed: () => void;
+  updateGithubConfig: (patch: Partial<GithubSyncConfig>) => void;
+  pullFromGitHub: (opts?: { force?: boolean; silent?: boolean }) => Promise<{ ok: boolean; updated?: boolean; error?: string }>;
+  pushToGitHub: (opts?: { message?: string; forceOverwrite?: boolean; silent?: boolean }) => Promise<{ ok: boolean; conflict?: boolean; error?: string }>;
+  exportGithubDataFile: () => void;
 }
 
 const OceanContext = createContext<OceanContextValue | null>(null);
@@ -200,6 +224,10 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [selectedClassId, setSelectedClassId] = useState<string>(DEFAULT_CLASS_ID);
   const [selectedStudentId, setSelectedStudentId] = useState<string>(DEFAULT_STUDENT_ID);
   const [syncState, setSyncState] = useState<'synced' | 'saving'>('synced');
+  const [githubConfig, setGithubConfig] = useState<GithubSyncConfig>(() => loadGithubSyncConfig());
+  const [githubSyncState, setGithubSyncState] = useState<GithubSyncState>('idle');
+  const [githubSyncMessage, setGithubSyncMessage] = useState<string | null>(null);
+  const [hasUnsavedGithubChanges, setHasUnsavedGithubChanges] = useState<boolean>(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [clockOpen, setClockOpen] = useState<boolean>(false);
@@ -210,6 +238,23 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toastTimer = useRef<number | null>(null);
   const syncTimer = useRef<number | null>(null);
+  const autoPushTimer = useRef<number | null>(null);
+  const storeRef = useRef<OceanStore>(store);
+  const githubConfigRef = useRef<GithubSyncConfig>(githubConfig);
+  const hasBootPulledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    storeRef.current = store;
+  }, [store]);
+
+  useEffect(() => {
+    githubConfigRef.current = githubConfig;
+  }, [githubConfig]);
+
+  const githubConfiguredForPush = useMemo(
+    () => isGithubPushConfigured(githubConfig),
+    [githubConfig]
+  );
 
   const currentAdmin = useMemo(() => {
     if (!session) return store.accounts[0];
@@ -226,15 +271,15 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     if (!session || !session.autoLock30m) return;
     let timer = window.setTimeout(() => {
-      sessionStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(SESSION_KEY);
+      safeSessionRemove(SESSION_KEY);
+      safeLocalRemove(SESSION_KEY);
       setSession(null);
     }, 30 * 60 * 1000);
     const reset = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        sessionStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem(SESSION_KEY);
+        safeSessionRemove(SESSION_KEY);
+        safeLocalRemove(SESSION_KEY);
         setSession(null);
       }, 30 * 60 * 1000);
     };
@@ -254,6 +299,143 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setToastMessage(null);
     }, 3200);
   }, []);
+
+  const updateGithubConfig = useCallback((patch: Partial<GithubSyncConfig>) => {
+    setGithubConfig((prev) => {
+      const next: GithubSyncConfig = {
+        ...prev,
+        ...patch,
+        owner: (patch.owner ?? prev.owner).trim(),
+        repo: (patch.repo ?? prev.repo).trim(),
+        branch: (patch.branch ?? prev.branch).trim() || 'main',
+        filePath: normalizeRepoPath(patch.filePath ?? prev.filePath),
+        token: patch.token !== undefined ? patch.token.trim() : prev.token,
+        scriptUrl: patch.scriptUrl !== undefined ? patch.scriptUrl.trim() : prev.scriptUrl,
+      };
+      saveGithubSyncConfig(next);
+      githubConfigRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const pushToGitHub = useCallback(
+    async (opts?: { message?: string; forceOverwrite?: boolean; silent?: boolean }) => {
+      const cfg = githubConfigRef.current;
+      const latestStore = storeRef.current;
+
+      setGithubSyncState('pushing');
+      setGithubSyncMessage('Đang đẩy dữ liệu lên GitHub...');
+
+      const res = await pushToGitHubSource(cfg, latestStore, opts);
+      if (res.ok) {
+        const syncedAt = new Date().toISOString();
+        const nextCfg: GithubSyncConfig = {
+          ...cfg,
+          lastSha: res.sha || cfg.lastSha,
+          lastSyncedAt: syncedAt,
+          lastCommitUrl: res.commitUrl || cfg.lastCommitUrl,
+        };
+        saveGithubSyncConfig(nextCfg);
+        githubConfigRef.current = nextCfg;
+        setGithubConfig(nextCfg);
+        setHasUnsavedGithubChanges(false);
+        setGithubSyncState('synced');
+        setGithubSyncMessage(`Đã lưu rev #${latestStore.rev} lên GitHub lúc ${nowTimestampShort()}`);
+        if (!opts?.silent) {
+          showToast(`Đã lưu dữ liệu rev #${latestStore.rev} lên GitHub thành công.`);
+        }
+        return { ok: true };
+      }
+
+      if (res.conflict) {
+        setGithubSyncState('conflict');
+        setGithubSyncMessage(res.error || 'Xung đột dữ liệu với GitHub.');
+        if (!opts?.silent) {
+          showToast(res.error || 'Dữ liệu trên GitHub đã thay đổi. Hãy tải bản mới trước khi lưu.');
+        }
+        return { ok: false, conflict: true, error: res.error };
+      }
+
+      setGithubSyncState('error');
+      setGithubSyncMessage(res.error || 'Lưu lên GitHub thất bại.');
+      if (!opts?.silent) {
+        showToast(res.error || 'Không thể lưu lên GitHub.');
+      }
+      return { ok: false, error: res.error };
+    },
+    [showToast]
+  );
+
+  const pullFromGitHub = useCallback(
+    async (opts?: { force?: boolean; silent?: boolean }) => {
+      const cfg = githubConfigRef.current;
+      setGithubSyncState('pulling');
+      setGithubSyncMessage('Đang kiểm tra dữ liệu từ GitHub...');
+
+      const res = await pullFromGitHubSource(cfg);
+      if (!res.ok || !res.rawJson) {
+        setGithubSyncState('error');
+        setGithubSyncMessage(res.error || 'Không thể tải dữ liệu từ GitHub.');
+        if (!opts?.silent) {
+          showToast(res.error || 'Không thể tải dữ liệu từ GitHub.');
+        }
+        return { ok: false, error: res.error };
+      }
+
+      const currentStore = storeRef.current;
+      const hydrated = hydrateRemoteJson(res.rawJson, currentStore);
+      if (!hydrated.ok) {
+        setGithubSyncState('error');
+        setGithubSyncMessage(hydrated.error);
+        if (!opts?.silent) showToast(hydrated.error);
+        return { ok: false, error: hydrated.error };
+      }
+
+      const shouldApply = Boolean(opts?.force) || hydrated.remoteRev > currentStore.rev;
+      const nextCfg: GithubSyncConfig = {
+        ...cfg,
+        lastSha: res.sha || cfg.lastSha,
+        lastSyncedAt: new Date().toISOString(),
+      };
+      saveGithubSyncConfig(nextCfg);
+      githubConfigRef.current = nextCfg;
+      setGithubConfig(nextCfg);
+
+      if (shouldApply) {
+        const nextStore = hydrated.store;
+        storeRef.current = nextStore;
+        setStore(nextStore);
+        safeLocalSet(STORAGE_KEY, JSON.stringify(nextStore));
+        setHasUnsavedGithubChanges(false);
+        setGithubSyncState('synced');
+        setGithubSyncMessage(
+          `Đã đồng bộ rev #${nextStore.rev} từ ${res.sourceLabel || 'GitHub'}`
+        );
+        if (!opts?.silent) {
+          showToast(`Đã tải dữ liệu rev #${nextStore.rev} từ ${res.sourceLabel || 'GitHub'}.`);
+        }
+        return { ok: true, updated: true };
+      }
+
+      setGithubSyncState(hasUnsavedGithubChanges ? 'dirty' : 'synced');
+      setGithubSyncMessage(
+        `Đã kết nối ${res.sourceLabel || 'GitHub'} (bản máy hiện tại rev #${currentStore.rev} là mới nhất)`
+      );
+      if (!opts?.silent) {
+        showToast(
+          `Dữ liệu hiện tại (rev #${currentStore.rev}) đã bằng hoặc mới hơn GitHub (rev #${hydrated.remoteRev}).`
+        );
+      }
+      return { ok: true, updated: false };
+    },
+    [hasUnsavedGithubChanges, showToast]
+  );
+
+  const exportGithubDataFile = useCallback(() => {
+    const content = serializeStoreForGitHub(storeRef.current);
+    downloadTextFile('ocean-edu-data.json', content);
+    showToast('Đã tải file ocean-edu-data.json — đặt vào public/data/ocean-edu-data.json và commit lên GitHub.');
+  }, [showToast]);
 
   const commitStore = useCallback(
     (updater: (prev: OceanStore) => OceanStore, auditAction?: string) => {
@@ -278,31 +460,54 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           rev: prev.rev + 1,
           auditLogs,
         };
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Storage quota exceeded — keep in-memory state
-        }
+        storeRef.current = next;
+        safeLocalSet(STORAGE_KEY, JSON.stringify(next));
         return next;
       });
+      setHasUnsavedGithubChanges(true);
+      setGithubSyncState((prev) => (prev === 'pushing' ? prev : 'dirty'));
+      setGithubSyncMessage('Có thay đổi cục bộ chưa đẩy lên GitHub.');
+
       if (syncTimer.current) window.clearTimeout(syncTimer.current);
       syncTimer.current = window.setTimeout(() => {
         setSyncState('synced');
       }, 420);
+
+      // Debounced automatic GitHub / Apps Script push when enabled & configured
+      const cfg = githubConfigRef.current;
+      if (cfg.autoPush && isGithubPushConfigured(cfg)) {
+        if (autoPushTimer.current) window.clearTimeout(autoPushTimer.current);
+        autoPushTimer.current = window.setTimeout(() => {
+          void pushToGitHub({ silent: true });
+        }, 2000);
+      }
     },
-    [session?.displayName]
+    [session?.displayName, pushToGitHub]
   );
 
   // Persist initial seed if missing
   useEffect(() => {
-    try {
-      if (!localStorage.getItem(STORAGE_KEY)) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-      }
-    } catch {
-      // ignore
+    if (!safeLocalGet(STORAGE_KEY)) {
+      safeLocalSet(STORAGE_KEY, JSON.stringify(store));
     }
   }, [store]);
+
+  // Background pull from GitHub / static repo data on startup
+  useEffect(() => {
+    if (hasBootPulledRef.current) return;
+    hasBootPulledRef.current = true;
+    if (!githubConfigRef.current.autoPull) return;
+    void pullFromGitHub({ force: false, silent: true });
+  }, [pullFromGitHub]);
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      if (syncTimer.current) window.clearTimeout(syncTimer.current);
+      if (autoPushTimer.current) window.clearTimeout(autoPushTimer.current);
+    };
+  }, []);
 
   const navigate = useCallback((page: AppPage, anchor?: string) => {
     setActivePage(page);
@@ -339,11 +544,11 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         autoLock30m,
       };
       const serialized = JSON.stringify(nextSession);
-      sessionStorage.setItem(SESSION_KEY, serialized);
+      safeSessionSet(SESSION_KEY, serialized);
       if (remember) {
-        localStorage.setItem(SESSION_KEY, serialized);
+        safeLocalSet(SESSION_KEY, serialized);
       } else {
-        localStorage.removeItem(SESSION_KEY);
+        safeLocalRemove(SESSION_KEY);
       }
       setSession(nextSession);
       setActivePage('dashboard');
@@ -355,8 +560,8 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const logout = useCallback(() => {
-    sessionStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SESSION_KEY);
+    safeSessionRemove(SESSION_KEY);
+    safeLocalRemove(SESSION_KEY);
     setSession(null);
     setSettingsOpen(false);
     setNoticeOpen(false);
@@ -1080,12 +1285,11 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetToSeed = useCallback(() => {
     const seed = createSeedStore();
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-    } catch {
-      // ignore quota error
-    }
+    safeLocalSet(STORAGE_KEY, JSON.stringify(seed));
+    storeRef.current = seed;
     setStore(seed);
+    setHasUnsavedGithubChanges(false);
+    setGithubSyncState('idle');
     setSelectedClassId(DEFAULT_CLASS_ID);
     setSelectedStudentId(DEFAULT_STUDENT_ID);
     applySkinToDom('default');
@@ -1102,6 +1306,11 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       selectedClassId,
       selectedStudentId,
       syncState,
+      githubConfig,
+      githubSyncState,
+      githubSyncMessage,
+      hasUnsavedGithubChanges,
+      githubConfiguredForPush,
       sidebarCollapsed,
       settingsOpen,
       clockOpen,
@@ -1154,6 +1363,10 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       mergeImportedStudents,
       updatePhotoArchiveMap,
       resetToSeed,
+      updateGithubConfig,
+      pullFromGitHub,
+      pushToGitHub,
+      exportGithubDataFile,
     }),
     [
       store,
@@ -1164,6 +1377,11 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       selectedClassId,
       selectedStudentId,
       syncState,
+      githubConfig,
+      githubSyncState,
+      githubSyncMessage,
+      hasUnsavedGithubChanges,
+      githubConfiguredForPush,
       sidebarCollapsed,
       settingsOpen,
       clockOpen,
@@ -1206,6 +1424,10 @@ export const OceanProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       mergeImportedStudents,
       updatePhotoArchiveMap,
       resetToSeed,
+      updateGithubConfig,
+      pullFromGitHub,
+      pushToGitHub,
+      exportGithubDataFile,
     ]
   );
 

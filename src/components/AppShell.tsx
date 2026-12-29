@@ -23,6 +23,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     activePage,
     activeAnchor,
     syncState,
+    githubSyncState,
+    githubSyncMessage,
+    hasUnsavedGithubChanges,
+    githubConfiguredForPush,
+    pushToGitHub,
     sidebarCollapsed,
     setSidebarCollapsed,
     setSettingsOpen,
@@ -463,21 +468,66 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               )}
             </div>
 
-            {/* #syncbox indicator */}
-            <div
+            {/* #syncbox GitHub & local sync indicator */}
+            <button
               id="syncbox"
-              className="hidden sm:inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full bg-success-container text-on-success-container text-label-sm whitespace-nowrap"
+              type="button"
+              disabled={githubSyncState === 'pushing' || githubSyncState === 'pulling'}
+              title={
+                githubSyncMessage ||
+                (hasUnsavedGithubChanges && githubConfiguredForPush
+                  ? 'Nhấn để đẩy dữ liệu thay đổi lên GitHub ngay'
+                  : 'Mở cấu hình lưu & đồng bộ dữ liệu GitHub')
+              }
+              onClick={() => {
+                if (hasUnsavedGithubChanges && githubConfiguredForPush && githubSyncState !== 'conflict') {
+                  void pushToGitHub();
+                } else {
+                  navigate('data', 'github-sync');
+                }
+              }}
+              className={`hidden sm:inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full text-label-sm whitespace-nowrap transition-colors ${
+                githubSyncState === 'error' || githubSyncState === 'conflict'
+                  ? 'bg-light-error-container text-light-on-error-container'
+                  : githubSyncState === 'pushing' || githubSyncState === 'pulling'
+                  ? 'bg-light-secondary-container text-light-on-secondary-container'
+                  : hasUnsavedGithubChanges
+                  ? 'bg-warning-container text-on-warning-container hover:opacity-90'
+                  : 'bg-success-container text-on-success-container hover:opacity-90'
+              }`}
             >
-              <img
-                src={OCEAN_LOGO_URL}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="w-3.5 h-3.5 rounded-full"
-              />
+              {githubSyncState === 'pushing' || githubSyncState === 'pulling' ? (
+                <Icon name="sync" className="text-[14px] animate-spin" />
+              ) : githubSyncState === 'error' || githubSyncState === 'conflict' ? (
+                <Icon name="cloud_off" className="text-[14px]" />
+              ) : hasUnsavedGithubChanges ? (
+                <Icon name="cloud_upload" className="text-[14px]" />
+              ) : (
+                <img
+                  src={OCEAN_LOGO_URL}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="w-3.5 h-3.5 rounded-full"
+                />
+              )}
               <span id="sync-label">
-                {syncState === 'saving' ? 'Đang lưu...' : 'Đã đồng bộ'}
+                {githubSyncState === 'pushing'
+                  ? 'Đang lưu GitHub...'
+                  : githubSyncState === 'pulling'
+                  ? 'Đang tải GitHub...'
+                  : githubSyncState === 'conflict'
+                  ? 'Xung đột GitHub'
+                  : githubSyncState === 'error'
+                  ? 'Lỗi đồng bộ'
+                  : hasUnsavedGithubChanges
+                  ? githubConfiguredForPush
+                    ? 'Lưu lên GitHub'
+                    : 'Chưa lưu GitHub'
+                  : syncState === 'saving'
+                  ? 'Đang lưu...'
+                  : 'Đã đồng bộ'}
               </span>
-            </div>
+            </button>
 
             {/* 12h Clock Trigger */}
             <button
