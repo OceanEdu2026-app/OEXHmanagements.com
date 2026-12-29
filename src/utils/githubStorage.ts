@@ -109,7 +109,11 @@ export function detectGitHubRepoFromLocation(): { owner: string; repo: string } 
     const owner = host.replace(/\.github\.io$/, '').trim();
     if (!owner) return null;
     const segments = window.location.pathname.split('/').filter(Boolean);
-    const repo = segments.length > 0 ? segments[0] : `${owner}.github.io`;
+    const first = segments[0];
+    const repo =
+      first && !(segments.length === 1 && first === 'docs')
+        ? first
+        : `${owner}.github.io`;
     return { owner, repo };
   } catch {
     return null;

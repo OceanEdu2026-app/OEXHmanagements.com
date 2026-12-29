@@ -16,6 +16,12 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
+        transformIndexHtml(html: string): string {
+          return html.replace(
+            /<!--\s*RAW_SOURCE_FALLBACK_START\s*-->[\s\S]*?<!--\s*RAW_SOURCE_FALLBACK_END\s*-->/g,
+            ''
+          );
+        },
         closeBundle(error?: Error): void {
           if (error) {
             return;
@@ -25,6 +31,17 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          // Mirror production build into docs/ so GitHub Pages branch hosting
+          // (either /docs or auto-redirect from raw root index.html) works without 404 on main.tsx.
+          const docsDir = path.resolve(__dirname, 'docs');
+          if (fs.existsSync(distDir)) {
+            fs.rmSync(docsDir, {recursive: true, force: true});
+            fs.cpSync(distDir, docsDir, {
+              recursive: true,
+              force: true,
+              filter: (src) => !src.includes(`${path.sep}assets${path.sep}aistudio`),
+            });
           }
         },
       },
